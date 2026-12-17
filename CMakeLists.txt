@@ -26,9 +26,9 @@ include(cmake/utils.cmake)
 CPMAddPackage("gh:free-audio/clap#main")
 CPMAddPackage("gh:free-audio/clap-helpers#main")
 CPMAddPackage("gh:cameron314/readerwriterqueue#master")
-CPMAddPackage("gh:VitalAudio/visage#main")
-CPMAddPackage("gh:nlohmann/json@3.11.3")
-CPMAddPackage("gh:gabime/spdlog@1.16.0")
+CPMAddPackage("gh:VitalAudio/visage#v1.0.0")
+CPMAddPackage("gh:nlohmann/json@3.12.0")
+CPMAddPackage("gh:gabime/spdlog@1.17.0")
 
 set(DSP_FILES
         src/dsp/BiquadFilter.h
