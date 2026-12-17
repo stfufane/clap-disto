@@ -33,11 +33,6 @@ void Parameter::setValue(double value) {
         value = std::round(value);
     }
     mValue.store(value, std::memory_order_relaxed);
-    notifyAllListeners();
-}
-
-void Parameter::reset() {
-    setValue(mValueType->mDefault);
 }
 
 void Parameter::notifyAllListeners() const noexcept {
@@ -67,4 +62,4 @@ void Parameter::removeListener(IParameterListener* listener) {
     std::erase(mListeners, listener);
 }
 
-} // namespace stfefane::params
+} // namespace stfefane::params

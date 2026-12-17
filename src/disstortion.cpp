@@ -28,11 +28,8 @@ Disstortion::Disstortion(const clap_host* host)
 , mPresetManager(std::make_unique<presets::PresetManager>(*this)) {
     LOG_INFO("dsp", "[Disstortion::constructor]");
 
-    // register the parameter listeners on the engine and init the values.
-    std::ranges::for_each(mDistoProcessors, [&](auto& proc) { proc.initParameterAttachments(*this); });
-    for (const auto& param: mParameters.getParams()) {
-        param->notifyAllListeners();
-    }
+    std::ranges::for_each(mDistoProcessors, [&](auto& proc) { proc.init(mParameters); });
+    syncDspFromParameters();
 }
 
 presets::PresetManager& Disstortion::getPresetManager() const {
@@ -42,6 +39,9 @@ presets::PresetManager& Disstortion::getPresetManager() const {
 bool Disstortion::activate(double sampleRate, uint32_t, uint32_t) noexcept {
     LOG_INFO("dsp", "[Disstortion::activate]");
     std::ranges::for_each(mDistoProcessors, [&](auto& proc) { proc.setSampleRate(sampleRate); });
+    // The audio thread is not running yet: make sure the DSP starts with the current values.
+    syncDspFromParameters();
+    std::ranges::for_each(mDistoProcessors, [&](auto& proc) { proc.reset(); });
     return true;
 }
 
@@ -51,107 +51,160 @@ void Disstortion::reset() noexcept {
 }
 
 clap_process_status Disstortion::process(const clap_process* process) noexcept {
-    // process audio
-    if (process->audio_outputs_count <= 0) {
-        return CLAP_PROCESS_CONTINUE;
-    }
+    mHasDirtyParams = false;
 
+    // Changes coming from the UI are applied at the beginning of the block.
     handleEventsFromUIQueue(process->out_events);
-    processEvents(process->in_events);
 
-    const auto* in = process->audio_inputs_count > 0 ? process->audio_inputs : nullptr;
-    auto* out = process->audio_outputs;
-
-    const uint32_t in_channels = in ? in->channel_count : 0;
-    const uint32_t out_channels = out->channel_count;
+    // Host events are sample accurate: render the audio up to each event, then apply it.
+    // CLAP guarantees the events are sorted by time.
+    const auto* in_events = process->in_events;
     const uint32_t frames = process->frames_count;
-
-    // If no input, output silence
-    if (in_channels == 0) {
-        for (uint32_t ch = 0; ch < out_channels; ++ch) {
-            std::fill_n(out->data32[ch], frames, 0.0f);
+    const uint32_t nb_events = in_events->size(in_events);
+    uint32_t current_frame = 0;
+    for (uint32_t i = 0; i < nb_events; ++i) {
+        const auto* hdr = in_events->get(in_events, i);
+        const uint32_t event_frame = std::min(hdr->time, frames);
+        if (event_frame > current_frame) {
+            renderAudio(process, current_frame, event_frame);
+            current_frame = event_frame;
         }
-        return CLAP_PROCESS_CONTINUE;
+        handleInputEvent(hdr);
+    }
+    if (current_frame < frames) {
+        renderAudio(process, current_frame, frames);
     }
 
-    const uint32_t proc_channels = std::min({in_channels, out_channels, static_cast<uint32_t>(mDistoProcessors.size())});
-
-    // Process available channel pairs
-    for (uint32_t ch = 0; ch < proc_channels; ++ch) {
-        auto &proc = mDistoProcessors[ch];
-        float* outCh = out->data32[ch];
-        const float* inCh = in->data32[ch];
-        for (uint32_t f = 0; f < frames; ++f) {
-            outCh[f] = static_cast<float>(proc.process(static_cast<double>(inCh[f])));
-        }
-    }
-
-    // If mono-in and more outputs, duplicate left to others
-    if (in_channels == 1 && out_channels > 1) {
-        const float* left = out->data32[0];
-        for (uint32_t ch = 1; ch < out_channels; ++ch) {
-            std::copy_n(left, frames, out->data32[ch]);
-        }
-    } else if (out_channels > proc_channels) {
-        // Zero any remaining output channels to avoid garbage/noise
-        for (uint32_t ch = proc_channels; ch < out_channels; ++ch) {
-            std::fill_n(out->data32[ch], frames, 0.0f);
-        }
+    // Ask the host to call onMainThread() so that the UI reflects the automated values.
+    if (mHasDirtyParams && !mMainThreadCallbackRequested.exchange(true, std::memory_order_acq_rel)) {
+        _host.requestCallback();
     }
 
     return CLAP_PROCESS_CONTINUE;
 }
 
-void Disstortion::processEvents(const clap_input_events* in_events) const {
-    // process parameters
-    const auto event_count = in_events->size(in_events);
-    for (uint32_t i = 0; i < event_count; ++i) {
-        const auto* event = in_events->get(in_events, i);
-        if (event->space_id == CLAP_CORE_EVENT_SPACE_ID && event->type == CLAP_EVENT_PARAM_VALUE) {
-            auto* param_event = reinterpret_cast<const clap_event_param_value*>(event);
-            if (mParameters.isValidParamId(param_event->param_id)) {
-                LOG_INFO("param", "Processing event for param {}", getParameter(param_event->param_id)->getInfo().name);
-                mParameters.getParamById(param_event->param_id)->setValue(param_event->value);
-            }
+void Disstortion::renderAudio(const clap_process* process, uint32_t start, uint32_t end) {
+    if (process->audio_outputs_count == 0 || start >= end) {
+        return;
+    }
+    const auto& out = process->audio_outputs[0];
+    const auto* in = process->audio_inputs_count > 0 ? &process->audio_inputs[0] : nullptr;
+
+    const uint32_t in_channels = in ? in->channel_count : 0;
+    const uint32_t out_channels = out.channel_count;
+    const uint32_t nb_frames = end - start;
+
+    // If no input, output silence
+    if (in_channels == 0) {
+        for (uint32_t ch = 0; ch < out_channels; ++ch) {
+            std::fill_n(out.data32[ch] + start, nb_frames, 0.0f);
+        }
+        return;
+    }
+
+    const uint32_t proc_channels = std::min({in_channels, out_channels, static_cast<uint32_t>(mDistoProcessors.size())});
+
+    for (uint32_t ch = 0; ch < proc_channels; ++ch) {
+        auto& proc = mDistoProcessors[ch];
+        float* out_ch = out.data32[ch];
+        const float* in_ch = in->data32[ch];
+        for (uint32_t f = start; f < end; ++f) {
+            out_ch[f] = static_cast<float>(proc.process(static_cast<double>(in_ch[f])));
+        }
+    }
+
+    // If mono-in and more outputs, duplicate left to others
+    if (in_channels == 1 && out_channels > 1) {
+        const float* left = out.data32[0] + start;
+        for (uint32_t ch = 1; ch < out_channels; ++ch) {
+            std::copy_n(left, nb_frames, out.data32[ch] + start);
+        }
+    } else if (out_channels > proc_channels) {
+        // Zero any remaining output channels to avoid garbage/noise
+        for (uint32_t ch = proc_channels; ch < out_channels; ++ch) {
+            std::fill_n(out.data32[ch] + start, nb_frames, 0.0f);
         }
     }
 }
 
-void Disstortion::handleEventsFromUIQueue(const clap_output_events_t* ov) {
-    // --- Handle incoming UI events
-    UIEvent f{};
-    while (mEventsQueue.try_dequeue(f))
-    {
-        switch (f.type)
-        {
+void Disstortion::handleInputEvent(const clap_event_header* hdr) {
+    if (hdr->space_id != CLAP_CORE_EVENT_SPACE_ID || hdr->type != CLAP_EVENT_PARAM_VALUE) {
+        return;
+    }
+    const auto* param_event = reinterpret_cast<const clap_event_param_value*>(hdr);
+    auto* param = mParameters.getParamById(param_event->param_id);
+    if (param == nullptr) {
+        return;
+    }
+    // The value comes from the host: store it, apply it, and flag it for the UI.
+    param->setValue(param_event->value);
+    param->markDirty();
+    mHasDirtyParams = true;
+    applyParameterToDsp(param_event->param_id, param->getValue());
+}
+
+void Disstortion::handleEventsFromUIQueue(const clap_output_events* out_events) {
+    // The parameter values have already been stored (and the UI notified) on the main thread,
+    // here we only forward them to the DSP and to the host.
+    UIEvent ui_event{};
+    while (mEventsQueue.try_dequeue(ui_event)) {
+        switch (ui_event.type) {
         case UIEvent::GESTURE_BEGIN:
-        case UIEvent::GESTURE_END:
-        {
-            auto [header, param_id] = clap_event_param_gesture();
-            header.space_id = CLAP_CORE_EVENT_SPACE_ID;
-            header.flags = 0;
-            header.time = 0;
-            header.type = (f.type == UIEvent::GESTURE_BEGIN ? CLAP_EVENT_PARAM_GESTURE_BEGIN : CLAP_EVENT_PARAM_GESTURE_END);
-            header.size = sizeof(clap_event_param_gesture);
-            param_id = f.id;
-            ov->try_push(ov, &header);
-            break;
-        }
-        case UIEvent::ADJUST_VALUE:
-        {
-            auto evt = clap_event_param_value();
-            evt.header.size = sizeof(clap_event_param_value);
-            evt.header.type = static_cast<uint16_t>(CLAP_EVENT_PARAM_VALUE);
-            evt.header.time = 0; // for now
+        case UIEvent::GESTURE_END: {
+            clap_event_param_gesture evt{};
+            evt.header.size = sizeof(clap_event_param_gesture);
+            evt.header.type = ui_event.type == UIEvent::GESTURE_BEGIN ? CLAP_EVENT_PARAM_GESTURE_BEGIN
+                                                                      : CLAP_EVENT_PARAM_GESTURE_END;
+            evt.header.time = 0;
             evt.header.space_id = CLAP_CORE_EVENT_SPACE_ID;
             evt.header.flags = 0;
-            evt.param_id = f.id;
-            evt.value = f.value;
-            LOG_INFO("param", "Set param {} value from UI event", getParameter(evt.param_id)->getInfo().name);
-            mParameters.getParamById(evt.param_id)->setValue(evt.value);
-            ov->try_push(ov, &evt.header);
+            evt.param_id = ui_event.id;
+            out_events->try_push(out_events, &evt.header);
             break;
         }
+        case UIEvent::ADJUST_VALUE: {
+            applyParameterToDsp(ui_event.id, ui_event.value);
+            clap_event_param_value evt{};
+            evt.header.size = sizeof(clap_event_param_value);
+            evt.header.type = CLAP_EVENT_PARAM_VALUE;
+            evt.header.time = 0;
+            evt.header.space_id = CLAP_CORE_EVENT_SPACE_ID;
+            evt.header.flags = 0;
+            evt.param_id = ui_event.id;
+            evt.cookie = nullptr;
+            evt.note_id = -1;
+            evt.port_index = -1;
+            evt.channel = -1;
+            evt.key = -1;
+            evt.value = ui_event.value;
+            out_events->try_push(out_events, &evt.header);
+            break;
+        }
+        case UIEvent::SYNC_VALUE:
+            applyParameterToDsp(ui_event.id, ui_event.value);
+            break;
+        }
+    }
+}
+
+void Disstortion::applyParameterToDsp(clap_id param_id, double value) {
+    for (auto& proc : mDistoProcessors) {
+        proc.setParameter(param_id, value);
+    }
+}
+
+void Disstortion::syncDspFromParameters() {
+    for (const auto& param : mParameters.getParams()) {
+        applyParameterToDsp(param->getInfo().id, param->getValue());
+    }
+}
+
+void Disstortion::onMainThread() noexcept {
+    // Reset the flag first so that changes happening during the notification trigger a new callback.
+    mMainThreadCallbackRequested.store(false, std::memory_order_release);
+    for (const auto& param : mParameters.getParams()) {
+        if (param->consumeDirty()) {
+            param->notifyAllListeners();
         }
     }
 }
@@ -161,8 +214,16 @@ bool Disstortion::isValidParamId(clap_id paramId) const noexcept {
 }
 
 void Disstortion::paramsFlush(const clap_input_events* in, const clap_output_events* out) noexcept {
-    processEvents(in);
+    // Called on the audio thread when active (but not processing), or on the main thread when inactive.
+    mHasDirtyParams = false;
     handleEventsFromUIQueue(out);
+    const uint32_t nb_events = in->size(in);
+    for (uint32_t i = 0; i < nb_events; ++i) {
+        handleInputEvent(in->get(in, i));
+    }
+    if (mHasDirtyParams && !mMainThreadCallbackRequested.exchange(true, std::memory_order_acq_rel)) {
+        _host.requestCallback();
+    }
 }
 
 bool Disstortion::paramsInfo(uint32_t paramIndex, clap_param_info* info) const noexcept {
@@ -241,7 +302,7 @@ void Disstortion::onPosixFd(int fd, clap_posix_fd_flags_t flags) noexcept {
 
 bool Disstortion::guiIsApiSupported(const char* api, bool is_floating) noexcept {
     if (is_floating) {
-        return false;
+        return true;
     }
 #ifdef _WIN32
     if (strcmp(api, CLAP_WINDOW_API_WIN32) == 0) {
@@ -261,9 +322,9 @@ bool Disstortion::guiIsApiSupported(const char* api, bool is_floating) noexcept 
 
 bool Disstortion::guiCreate(const char* api, bool is_floating) noexcept {
     LOG_INFO("ui", "[guiCreate]");
-    if (is_floating) {
-        return false;
-    }
+    // if (is_floating) {
+    //     return true;
+    // }
     if (mEditor) {
         return true;
     }
@@ -342,25 +403,51 @@ bool Disstortion::guiGetSize(uint32_t* width, uint32_t* height) noexcept {
     return true;
 }
 
-void Disstortion::editorParamsFlush() const {
+void Disstortion::requestParamsFlush() const {
     if (_host.canUseParams()) {
         _host.paramsRequestFlush();
     }
 }
 
 void Disstortion::beginParameterChange(clap_id param_id) {
-    mEventsQueue.emplace(UIEvent{UIEvent::GESTURE_BEGIN, param_id, 0.0});
-    editorParamsFlush();
+    mEventsQueue.enqueue(UIEvent{UIEvent::GESTURE_BEGIN, param_id, 0.0});
+    requestParamsFlush();
 }
 
 void Disstortion::updateParameterChange(clap_id param_id, double value) {
-    mEventsQueue.emplace(UIEvent{UIEvent::ADJUST_VALUE, param_id, value});
-    editorParamsFlush();
+    auto* param = getParameter(param_id);
+    if (param == nullptr) {
+        return;
+    }
+    param->setValue(value);
+    // We're on the main thread: every UI element attached to this parameter can be updated right away.
+    param->notifyAllListeners();
+    mEventsQueue.enqueue(UIEvent{UIEvent::ADJUST_VALUE, param_id, param->getValue()});
+    requestParamsFlush();
 }
 
 void Disstortion::endParameterChange(clap_id param_id) {
-    mEventsQueue.emplace(UIEvent{UIEvent::GESTURE_END, param_id, 0.0});
-    editorParamsFlush();
+    mEventsQueue.enqueue(UIEvent{UIEvent::GESTURE_END, param_id, 0.0});
+    requestParamsFlush();
+}
+
+void Disstortion::setParameterFromMainThread(clap_id param_id, double value) {
+    auto* param = getParameter(param_id);
+    if (param == nullptr) {
+        return;
+    }
+    param->setValue(value);
+    param->notifyAllListeners();
+    mEventsQueue.enqueue(UIEvent{UIEvent::SYNC_VALUE, param_id, param->getValue()});
+}
+
+void Disstortion::endMainThreadParameterChanges() {
+    if (_host.canUseParams()) {
+        // The host re-reads all the values (without recording automation), and we get a chance
+        // to forward the queued values to the DSP even if no audio is being processed.
+        _host.paramsRescan(CLAP_PARAM_RESCAN_VALUES);
+        _host.paramsRequestFlush();
+    }
 }
 
 } // namespace stfefane

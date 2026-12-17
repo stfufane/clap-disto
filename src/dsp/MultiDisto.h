@@ -3,14 +3,13 @@
 #include "BiquadFilter.h"
 #include "OverSampler.h"
 #include "SmoothedValue.h"
+#include <clap/id.h>
+#include <string>
 #include <vector>
 
-namespace stfefane {
-namespace params {
-class ParameterAttachment;
+namespace stfefane::params {
+class Parameters;
 }
-class Disstortion;
-} // namespace stfefane
 
 namespace stfefane::dsp {
 
@@ -31,7 +30,11 @@ class MultiDisto {
 public:
     MultiDisto() = default;
 
-    void initParameterAttachments(const Disstortion& d);
+    // [main-thread] Keep a reference on the parameters to be able to denormalize values.
+    void init(const params::Parameters& parameters);
+
+    // [audio-thread, or main-thread while not active] Apply a new normalized parameter value.
+    void setParameter(clap_id param_id, double value);
 
     void setSampleRate(double samplerate);
     void reset();
@@ -87,7 +90,7 @@ private:
     mutable int mBitcrushPhase = 0;
     mutable double mBitcrushHold = 0.0;
 
-    std::vector<params::ParameterAttachment> mParameterAttachments;
+    const params::Parameters* mParameters = nullptr;
 
     double mInputGain = 0.;
     double mOutputGain = 0.;
@@ -98,4 +101,4 @@ private:
     bool mPostFilterOn = true;
 };
 
-} // namespace stfefane::dsp
+} // namespace stfefane::dsp

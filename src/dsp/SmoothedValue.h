@@ -27,6 +27,11 @@ struct SmoothedValue {
         mProcessedValue += mCoeff * (mTargetValue - mProcessedValue);
     }
 
+    // Jump to the target value without smoothing
+    void snap() {
+        mProcessedValue = mTargetValue;
+    }
+
     // Allows to use arithmetic operations with a regular double.
     // Voluntarily not made explicit to allow simple automatic conversion.
     operator double() const {
@@ -49,4 +54,4 @@ struct SmoothedValue {
     }
 };
 
-}
+}

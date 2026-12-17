@@ -40,6 +40,7 @@ void FilterSelector::setNewValue(double new_val) {
     beginChangeGesture();
     performChange(new_val);
     endChangeGesture();
+    redraw();
 }
 
 } // namespace stfefane::gui

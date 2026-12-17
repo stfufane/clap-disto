@@ -1,6 +1,7 @@
 #pragma once
 
 #include <array>
+#include <atomic>
 #include <clap/helpers/plugin.hh>
 #include <readerwriterqueue.h>
 
@@ -35,6 +36,7 @@ protected:
     bool activate(double sampleRate, uint32_t /*minFrames*/, uint32_t maxFrames) noexcept override;
     void reset() noexcept override;
     clap_process_status process(const clap_process* process) noexcept override;
+    void onMainThread() noexcept override;
 
     /**
      * @name params related methods
@@ -92,11 +94,26 @@ public:
         return mParameters.getParamById(param_id);
     }
 
-    void editorParamsFlush() const;
-
+    /**
+     * @name [main-thread] parameter changes coming from the UI (user gestures).
+     * The value is stored and the UI notified immediately, then the change is forwarded
+     * to the audio thread which applies it to the DSP and reports it to the host.
+     * @{
+     */
     void beginParameterChange(clap_id param_id);
     void updateParameterChange(clap_id param_id, double value);
     void endParameterChange(clap_id param_id);
+    /** @} */
+
+    /**
+     * @name [main-thread] bulk parameter changes (preset or state loading).
+     * Call setParameterFromMainThread() for every value, then endMainThreadParameterChanges() once.
+     * The host is told to rescan the values instead of receiving automation-like events.
+     * @{
+     */
+    void setParameterFromMainThread(clap_id param_id, double value);
+    void endMainThreadParameterChanges();
+    /** @} */
 
     struct UIEvent
     {
@@ -104,7 +121,8 @@ public:
         {
             GESTURE_BEGIN,
             GESTURE_END,
-            ADJUST_VALUE
+            ADJUST_VALUE, // Applied to the DSP and reported to the host
+            SYNC_VALUE    // Applied to the DSP only (the host is notified through a params rescan)
         } type;
         uint32_t id;
         double value;
@@ -115,8 +133,16 @@ public:
     static constexpr uint32_t kNbOutChannels = 2;
 
 private:
-    void processEvents(const clap_input_events* in_events) const;
-    void handleEventsFromUIQueue(const clap_output_events_t *);
+    void requestParamsFlush() const;
+
+    // [audio-thread] or [main-thread] while not active
+    void handleInputEvent(const clap_event_header* hdr);
+    void handleEventsFromUIQueue(const clap_output_events* out_events);
+    void applyParameterToDsp(clap_id param_id, double value);
+    void renderAudio(const clap_process* process, uint32_t start, uint32_t end);
+
+    // [main-thread] while not active
+    void syncDspFromParameters();
 
     params::Parameters mParameters;
     std::unique_ptr<presets::PresetManager> mPresetManager;
@@ -124,6 +150,10 @@ private:
     std::unique_ptr<gui::DisstortionEditor> mEditor;
 
     UIEventsQueue mEventsQueue;
+    // Set by the audio thread when some parameters have been flagged dirty and the main thread
+    // has to notify the UI. Avoids flooding the host with callback requests.
+    std::atomic<bool> mMainThreadCallbackRequested{false};
+    bool mHasDirtyParams = false; // [audio-thread] local to a process/flush call
 
     std::array<dsp::MultiDisto, kNbOutChannels> mDistoProcessors;
 

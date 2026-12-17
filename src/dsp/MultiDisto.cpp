@@ -1,6 +1,6 @@
 #include "MultiDisto.h"
 
-#include "disstortion.h"
+#include "params/Parameters.h"
 #include "utils/Logger.h"
 #include "utils/Utils.h"
 #include <algorithm>
@@ -8,64 +8,40 @@
 
 namespace stfefane::dsp {
 
-void MultiDisto::initParameterAttachments(const Disstortion& d) {
+void MultiDisto::init(const params::Parameters& parameters) {
+    mParameters = &parameters;
+}
+
+void MultiDisto::setParameter(clap_id param_id, double value) {
     using namespace params;
-    mParameterAttachments.reserve(d.getParameters().count());
+    if (mParameters == nullptr || !mParameters->isValidParamId(param_id)) {
+        return;
+    }
+    const auto denormalized = [&] { return mParameters->getParamValueType(param_id).denormalizedValue(value); };
 
-    auto add_basic_attachment = [&](clap_id id, SmoothedValue& attached_to) {
-        mParameterAttachments.emplace_back(d.getParameter(id), [&](Parameter* param, double new_val) {
-            attached_to = param->getValueType().denormalizedValue(new_val);
-        });
-    };
-    add_basic_attachment(eAsymmetry, mAsymmetry);
+    switch (param_id) {
+    case eAsymmetry: mAsymmetry = denormalized(); break;
+    case eDrive: mDrive = utils::dbToLinear(denormalized()); break;
+    case eInGain: mInputGain = utils::dbToLinear(denormalized()); break;
+    case eOutGain: mOutputGain = utils::dbToLinear(denormalized()); break;
+    case eMix: mMix = value; break;
+    case eDriveType: mType = static_cast<DistortionType>(std::lround(value)); break;
 
-    auto add_dB_attachment = [&]<typename T>(clap_id id, T& attached_to) {
-        mParameterAttachments.emplace_back(d.getParameter(id), [&](Parameter* param, double new_val) {
-            attached_to = utils::dbToLinear(param->getValueType().denormalizedValue(new_val));
-        });
-    };
-    add_dB_attachment(eDrive, mDrive);
-    add_dB_attachment(eInGain, mInputGain);
-    add_dB_attachment(eOutGain, mOutputGain);
+    // Filter types: +1 because we skip BiquadFilter::Type::None.
+    case ePreFilterOn: mPreFilterOn = value > .5; break;
+    case ePreFilterType: mPreFilter.setType(static_cast<BiquadFilter::Type>(std::lround(value) + 1)); break;
+    case ePreFilterFreq: mPreFilter.setFreq(denormalized()); break;
+    case ePreFilterQ: mPreFilter.setQ(denormalized()); break;
+    case ePreFilterGain: mPreFilter.setGainDb(denormalized()); break;
 
-    mParameterAttachments.emplace_back(d.getParameter(eMix), [&](Parameter*, double new_val) {
-        mMix = new_val;
-    });
-    mParameterAttachments.emplace_back(d.getParameter(eDriveType), [&](Parameter*, double new_type) {
-        mType = static_cast<dsp::DistortionType>(new_type);
-    });
+    case ePostFilterOn: mPostFilterOn = value > .5; break;
+    case ePostFilterType: mPostFilter.setType(static_cast<BiquadFilter::Type>(std::lround(value) + 1)); break;
+    case ePostFilterFreq: mPostFilter.setFreq(denormalized()); break;
+    case ePostFilterQ: mPostFilter.setQ(denormalized()); break;
+    case ePostFilterGain: mPostFilter.setGainDb(denormalized()); break;
 
-    mParameterAttachments.emplace_back(d.getParameter(ePreFilterOn), [&](Parameter*, double new_pre) {
-        mPreFilterOn = new_pre > .5;
-    });
-    mParameterAttachments.emplace_back(d.getParameter(ePreFilterType), [&](Parameter*, double new_type) {
-        mPreFilter.setType(static_cast<BiquadFilter::Type>(new_type + 1)); // +1 because we skip None.
-    });
-    mParameterAttachments.emplace_back(d.getParameter(ePreFilterFreq), [&](Parameter* param, double new_freq) {
-        mPreFilter.setFreq(param->getValueType().denormalizedValue(new_freq));
-    });
-    mParameterAttachments.emplace_back(d.getParameter(ePreFilterQ), [&](Parameter* param, double new_q) {
-        mPreFilter.setQ(param->getValueType().denormalizedValue(new_q));
-    });
-    mParameterAttachments.emplace_back(d.getParameter(ePreFilterGain), [&](Parameter* param, double new_gain) {
-        mPreFilter.setGainDb(param->getValueType().denormalizedValue(new_gain));
-    });
-
-    mParameterAttachments.emplace_back(d.getParameter(ePostFilterOn), [&](Parameter*, double new_post) {
-        mPostFilterOn = new_post > .5;
-    });
-    mParameterAttachments.emplace_back(d.getParameter(ePostFilterType), [&](Parameter*, double new_type) {
-        mPostFilter.setType(static_cast<BiquadFilter::Type>(new_type + 1)); // +1 because we skip None.
-    });
-    mParameterAttachments.emplace_back(d.getParameter(ePostFilterFreq), [&](Parameter* param, double new_freq) {
-        mPostFilter.setFreq(param->getValueType().denormalizedValue(new_freq));
-    });
-    mParameterAttachments.emplace_back(d.getParameter(ePostFilterQ), [&](Parameter* param, double new_q) {
-        mPostFilter.setQ(param->getValueType().denormalizedValue(new_q));
-    });
-    mParameterAttachments.emplace_back(d.getParameter(ePostFilterGain), [&](Parameter* param, double new_gain) {
-        mPostFilter.setGainDb(param->getValueType().denormalizedValue(new_gain));
-    });
+    default: break;
+    }
 }
 
 void MultiDisto::setSampleRate(double samplerate) {
@@ -82,6 +58,9 @@ void MultiDisto::reset() {
     mPreFilter.reset();
     mPostFilter.reset();
     mDCBlocker = DCBlocker{};
+    // Jump directly to the target values, there's nothing to smooth from after a reset.
+    mDrive.snap();
+    mAsymmetry.snap();
 }
 
 double MultiDisto::process(double input) {

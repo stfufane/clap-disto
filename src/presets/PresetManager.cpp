@@ -28,8 +28,9 @@ bool PresetManager::loadStateFromBuffer(const char* buffer) const {
         const auto state_version = j["state_version"].get<std::string>();
         if (state_version == PROJECT_VERSION) {
             for (const auto& param: mDisstortion.getParameters().getParams()) {
-                param->setValue(j[param->getInfo().name].get<double>());
+                mDisstortion.setParameterFromMainThread(param->getInfo().id, j[param->getInfo().name].get<double>());
             }
+            mDisstortion.endMainThreadParameterChanges();
         } else {
             // TODO: handle changes between versions.
         }
@@ -77,8 +78,9 @@ void PresetManager::setCurrentPreset(std::string_view preset_name) {
 
 void PresetManager::resetPresetState() {
     for (const auto& param: mDisstortion.getParameters().getParams()) {
-        param->reset();
+        mDisstortion.setParameterFromMainThread(param->getInfo().id, param->getInfo().default_value);
     }
+    mDisstortion.endMainThreadParameterChanges();
     setCurrentPreset(kInitPreset);
 }
 
@@ -127,4 +129,4 @@ void PresetManager::notifyListeners() {
     }
 }
 
-} // namespace stfefane::presets
+} // namespace stfefane::presets

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <algorithm>
+#include <clap/ext/params.h>
 #include <iomanip>
 #include <ios>
 #include <sstream>
