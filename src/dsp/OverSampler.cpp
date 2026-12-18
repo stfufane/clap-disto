@@ -2,68 +2,46 @@
 
 namespace stfefane::dsp {
 
-void Oversampler::setupAntiAliasing(double sampleRate) {
-    // Both filters operate in the oversampled domain (fs * FACTOR)
-    const double fsOS = sampleRate * static_cast<double>(FACTOR);
+namespace {
+// Polyphase IIR half-band coefficients, designed with Laurent de Soras' method (HIIR library):
+// - first stage: 10 coefficients, transition bandwidth 0.0235 (normalized to the 2x rate), ~107 dB stopband.
+//   At 44.1 kHz the passband is flat up to 20 kHz.
+// - second stage: 4 coefficients, transition bandwidth 0.13, ~79 dB stopband. It only has to reject
+//   the images above the first stage's band, so it can be much cheaper.
+constexpr std::array<double, 10> kFirstStageCoefs = {
+    0.03538420336903475, 0.13213735417384895, 0.26704932710511725, 0.4139446882674383, 0.5527076490771554,
+    0.6725698811238451,  0.7708279625160535,  0.8499267193408958,  0.9149404622386913, 0.9721451192598121};
 
-    mAntiImagingFilter.setSampleRate(fsOS);
-    mAntiAliasFilter.setSampleRate(fsOS);
+constexpr std::array<double, 4> kSecondStageCoefs = {
+    0.06701349064582354, 0.2468767582326931, 0.49912912667634296, 0.8095984263834161};
+} // namespace
 
-    // Keep passband up to ~0.45 * original Nyquist to leave some transition band
-    const double cutoff = sampleRate * 0.45; // equals 0.45 * (fs/2)
+Oversampler::Oversampler()
+: mUp1(kFirstStageCoefs)
+, mUp2(kSecondStageCoefs)
+, mDown2(kSecondStageCoefs)
+, mDown1(kFirstStageCoefs) {}
 
-    mAntiImagingFilter.setup(BiquadFilter::Type::LowPass, cutoff, 0.707);
-    mAntiAliasFilter.setup(BiquadFilter::Type::LowPass, cutoff, 0.707);
-
-    // Reset interpolation state
-    mPrevInput = 0.0;
-    mPrevSlope = 0.0;
+void Oversampler::reset() {
+    mBuffer.fill(0.);
+    mUp1.reset();
+    mUp2.reset();
+    mDown2.reset();
+    mDown1.reset();
 }
 
 std::array<double, Oversampler::FACTOR>& Oversampler::upsample(double input) {
-    // Cubic Hermite interpolation between previous and current input samples
-    const double x0 = mPrevInput;
-    const double x1 = input;
-
-    // Estimate slopes using finite differences
-    const double m0 = mPrevSlope;         // slope at previous sample
-    const double m1 = (x1 - x0);          // slope at current sample (simple estimate)
-
-    // Generate 4 samples at t = 0.25, 0.5, 0.75, 1.0 of the segment [x0 -> x1]
-    auto hermite = [&](double t) {
-        const double t2 = t * t;
-        const double t3 = t2 * t;
-        const double h00 = 2.0 * t3 - 3.0 * t2 + 1.0;
-        const double h10 = t3 - 2.0 * t2 + t;
-        const double h01 = -2.0 * t3 + 3.0 * t2;
-        const double h11 = t3 - t2;
-        return h00 * x0 + h10 * m0 + h01 * x1 + h11 * m1;
-    };
-
-    // Fill buffer with interpolated values then run anti-imaging filter through them sequentially
-    buffer[0] = hermite(0.25);
-    buffer[1] = hermite(0.5);
-    buffer[2] = hermite(0.75);
-    buffer[3] = hermite(1.0);
-
-    for (int i = 0; i < FACTOR; ++i) {
-        buffer[i] = mAntiImagingFilter.process(buffer[i]);
-    }
-
-    // Update state for next call
-    mPrevSlope = m1;
-    mPrevInput = x1;
-
-    return buffer;
+    double a = 0., b = 0.;
+    mUp1.upsample(input, a, b);
+    mUp2.upsample(a, mBuffer[0], mBuffer[1]);
+    mUp2.upsample(b, mBuffer[2], mBuffer[3]);
+    return mBuffer;
 }
 
 double Oversampler::downsample() {
-    // Run anti-aliasing filter over the 4 oversampled samples and return the last (aligned) one
-    double y = 0.0;
-    for (int i = 0; i < FACTOR; ++i) {
-        y = mAntiAliasFilter.process(buffer[i]);
-    }
-    return y;
+    const double a = mDown2.downsample(mBuffer[0], mBuffer[1]);
+    const double b = mDown2.downsample(mBuffer[2], mBuffer[3]);
+    return mDown1.downsample(a, b);
 }
 
 } // namespace stfefane::dsp

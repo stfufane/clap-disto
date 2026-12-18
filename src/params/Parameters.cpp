@@ -14,14 +14,14 @@ Parameters::Parameters() {
     addParameter(eOutGain, "Output Gain", std::make_unique<ParamValueType>(-24., 6., 0., " dB", MappingType::Logarithmic));
 
     addParameter(ePreFilterOn, "Pre Filter On", std::make_unique<BooleanValueType>(true));
-    addParameter(ePreFilterType, "Pre Filter Type", std::make_unique<SteppedValueType>(dsp::BiquadFilter::types(), 0.));
+    addParameter(ePreFilterType, "Pre Filter Type", std::make_unique<SteppedValueType>(dsp::SvfFilter::types(), 0.));
     addParameter(ePreFilterFreq, "Pre Filter Freq",
                  std::make_unique<ParamValueType>(20., 20000., 10000., " Hz", MappingType::Logarithmic));
     addParameter(ePreFilterQ, "Pre Filter Q", std::make_unique<ParamValueType>(0.1, 35., 0.707, "", MappingType::Logarithmic));
     addParameter(ePreFilterGain, "Pre Filter Gain", std::make_unique<ParamValueType>(-12., 12., 0., " dB"));
 
     addParameter(ePostFilterOn, "Post Filter On", std::make_unique<BooleanValueType>(true));
-    addParameter(ePostFilterType, "Post Filter Type", std::make_unique<SteppedValueType>(dsp::BiquadFilter::types(), 1.));
+    addParameter(ePostFilterType, "Post Filter Type", std::make_unique<SteppedValueType>(dsp::SvfFilter::types(), 1.));
     addParameter(ePostFilterFreq, "Post Filter Freq",
                  std::make_unique<ParamValueType>(20., 20000., 80., " Hz", MappingType::Logarithmic));
     addParameter(ePostFilterQ, "Post Filter Q", std::make_unique<ParamValueType>(0.1, 35., 0.707, "", MappingType::Logarithmic));

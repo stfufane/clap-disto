@@ -1,6 +1,7 @@
 #include "disstortion.h"
 
 #include "utils/Logger.h"
+#include "utils/ScopedNoDenormals.h"
 #include "presets/PresetManager.h"
 
 #include <clap/helpers/host-proxy.hh>
@@ -51,6 +52,7 @@ void Disstortion::reset() noexcept {
 }
 
 clap_process_status Disstortion::process(const clap_process* process) noexcept {
+    const utils::ScopedNoDenormals no_denormals;
     mHasDirtyParams = false;
 
     // Changes coming from the UI are applied at the beginning of the block.
@@ -80,7 +82,8 @@ clap_process_status Disstortion::process(const clap_process* process) noexcept {
         _host.requestCallback();
     }
 
-    return CLAP_PROCESS_CONTINUE;
+    // Lets the host stop calling process() once the output is silent (and wake us up when input comes back).
+    return CLAP_PROCESS_CONTINUE_IF_NOT_QUIET;
 }
 
 void Disstortion::renderAudio(const clap_process* process, uint32_t start, uint32_t end) {

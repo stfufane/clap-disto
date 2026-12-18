@@ -31,12 +31,13 @@ CPMAddPackage("gh:nlohmann/json@3.12.0")
 CPMAddPackage("gh:gabime/spdlog@1.17.0")
 
 set(DSP_FILES
-        src/dsp/BiquadFilter.h
         src/dsp/MultiDisto.cpp
         src/dsp/MultiDisto.h
         src/dsp/OverSampler.cpp
         src/dsp/OverSampler.h
-        src/dsp/SmoothedValue.h)
+        src/dsp/SmoothedValue.h
+        src/dsp/Shapers.h
+        src/dsp/SvfFilter.h)
 
 set(GUI_FILES
         src/gui/DisstortionEditor.h
@@ -73,6 +74,7 @@ set(PRESET_FILES
 
 set(UTILS_FILES
         src/utils/Logger.h
+        src/utils/ScopedNoDenormals.h
         src/utils/Utils.h
         src/utils/Folders.h
         src/utils/Folders.cpp
