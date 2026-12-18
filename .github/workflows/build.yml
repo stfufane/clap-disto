@@ -32,9 +32,10 @@ jobs:
           - name: macos-universal
             os: macos-latest
             generator: Ninja Multi-Config
+          # No generator: CMake picks the newest Visual Studio installed on the runner
           - name: windows-x86_64
             os: windows-latest
-            generator: Visual Studio 17 2022
+            generator: ""
 
     env:
       CPM_SOURCE_CACHE: ${{ github.workspace }}/.cpm-cache
@@ -66,9 +67,10 @@ jobs:
         shell: bash
         run: |
           extra_args=()
+          if [[ -n "${{ matrix.generator }}" ]]; then extra_args+=(-G "${{ matrix.generator }}"); fi
           if [[ "$RUNNER_OS" == "Windows" ]]; then extra_args+=(-A x64); fi
           if [[ "$RUNNER_OS" == "macOS" ]]; then extra_args+=("-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64"); fi
-          cmake -S . -B build -G "${{ matrix.generator }}" -DCOPY_AFTER_BUILD=OFF -DBUILD_TESTS=ON "${extra_args[@]}"
+          cmake -S . -B build -DCOPY_AFTER_BUILD=OFF -DBUILD_TESTS=ON "${extra_args[@]}"
 
       - name: Build
         run: cmake --build build --config Release --parallel
