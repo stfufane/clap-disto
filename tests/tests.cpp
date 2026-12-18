@@ -22,7 +22,7 @@ int gFailures = 0;
         }                                                                                  \
     } while (false)
 
-bool near(double a, double b, double tolerance = 1e-9) {
+bool approxEqual(double a, double b, double tolerance = 1e-9) {
     return std::abs(a - b) <= tolerance;
 }
 
@@ -42,19 +42,19 @@ void testValueMapping() {
     for (const auto& mapping : {ValueMapping(MappingType::Linear, -24., 6.), ValueMapping(MappingType::Logarithmic, 20., 20000.),
                                 ValueMapping(MappingType::BipolarSCurve, -.5, .5)}) {
         for (double t = 0.; t <= 1.; t += .05) {
-            CHECK(near(mapping.normalize(mapping.denormalize(t)), t, 1e-6));
+            CHECK(approxEqual(mapping.normalize(mapping.denormalize(t)), t, 1e-6));
         }
         // Out of range values are clamped
         CHECK(mapping.normalize(mapping.getMin() - 1000.) == 0.);
         CHECK(mapping.normalize(mapping.getMax() + 1000.) == 1.);
-        CHECK(near(mapping.denormalize(2.), mapping.getMax()));
+        CHECK(approxEqual(mapping.denormalize(2.), mapping.getMax()));
     }
     // Log mapping: the geometric middle is at the middle of the course
     const ValueMapping log_mapping(MappingType::Logarithmic, 20., 20000.);
-    CHECK(near(log_mapping.denormalize(.5), std::sqrt(20. * 20000.), 1e-6));
+    CHECK(approxEqual(log_mapping.denormalize(.5), std::sqrt(20. * 20000.), 1e-6));
     CHECK(log_mapping.normalize(0.) == 0.);
     // Bipolar: the center is at 0
-    CHECK(near(ValueMapping(MappingType::BipolarSCurve, -.5, .5).denormalize(.5), 0.));
+    CHECK(approxEqual(ValueMapping(MappingType::BipolarSCurve, -.5, .5).denormalize(.5), 0.));
 }
 
 void testParameters() {
@@ -78,7 +78,7 @@ void testParameters() {
     auto* mix = parameters.getParamById(params::eMix);
     CHECK(mix != nullptr);
     if (mix) {
-        CHECK(near(*mix->getValueType().toValue("25"), .25));
+        CHECK(approxEqual(*mix->getValueType().toValue("25"), .25));
         CHECK(!mix->getValueType().toValue("abc"));
         mix->setValue(1.5);
         CHECK(mix->getValue() == 1.);
@@ -99,7 +99,7 @@ void testPresetFormat() {
     CHECK(values && values->size() == params.size());
     if (values) {
         for (size_t i = 0; i < params.size(); ++i) {
-            CHECK(near((*values)[i], params[i]->getValue()));
+            CHECK(approxEqual((*values)[i], params[i]->getValue()));
         }
     }
 

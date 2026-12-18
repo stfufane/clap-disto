@@ -1,0 +1,143 @@
+# Builds and tests the plugin on Linux, macOS and Windows.
+# - Every push / pull request: build, run the tests, upload the plugins as workflow artifacts.
+# - A pushed tag "vX.Y.Z" (matching the project version in CMakeLists.txt): same, then publish a GitHub release.
+name: Build
+
+on:
+  push:
+    branches: ["**"]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+# A new push on the same branch cancels the previous run (tags are never cancelled).
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: linux-x86_64
+            os: ubuntu-24.04
+            generator: Ninja Multi-Config
+          - name: macos-universal
+            os: macos-latest
+            generator: Ninja Multi-Config
+          - name: windows-x86_64
+            os: windows-latest
+            generator: Visual Studio 17 2022
+
+    env:
+      CPM_SOURCE_CACHE: ${{ github.workspace }}/.cpm-cache
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build mesa-common-dev libx11-dev libxrandr-dev libxinerama-dev \
+            libxcursor-dev libxcomposite-dev libxcb1-dev libxcb-present-dev libwayland-dev libxkbcommon-dev \
+            wayland-protocols libglib2.0-0 libfontconfig1-dev libvulkan1
+
+      - name: Install macOS dependencies
+        if: runner.os == 'macOS'
+        run: brew install ninja
+
+      # Only the downloaded sources are cached (dependencies are fetched by CPM), not the build.
+      - name: Cache dependencies
+        uses: actions/cache@v4
+        with:
+          path: .cpm-cache
+          key: cpm-${{ matrix.name }}-${{ hashFiles('CMakeLists.txt') }}
+          restore-keys: cpm-${{ matrix.name }}-
+
+      - name: Configure
+        shell: bash
+        run: |
+          extra_args=()
+          if [[ "$RUNNER_OS" == "Windows" ]]; then extra_args+=(-A x64); fi
+          if [[ "$RUNNER_OS" == "macOS" ]]; then extra_args+=("-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64"); fi
+          cmake -S . -B build -G "${{ matrix.generator }}" -DCOPY_AFTER_BUILD=OFF -DBUILD_TESTS=ON "${extra_args[@]}"
+
+      - name: Build
+        run: cmake --build build --config Release --parallel
+
+      - name: Test
+        run: ctest --test-dir build -C Release --output-on-failure
+
+      # Not signed with a Developer ID: an ad-hoc signature is still required to load on Apple Silicon.
+      # Users have to remove the quarantine flag after download (see the release notes).
+      - name: Ad-hoc sign (macOS)
+        if: runner.os == 'macOS'
+        run: codesign --force --deep --sign - build/Release/Disstortion.clap
+
+      - name: Package
+        shell: bash
+        run: |
+          mkdir dist
+          archive="Disstortion-${{ matrix.name }}.zip"
+          if [[ "$RUNNER_OS" == "macOS" ]]; then
+            # ditto keeps the bundle structure, symlinks and signature intact
+            ditto -c -k --keepParent build/Release/Disstortion.clap "dist/$archive"
+          elif [[ "$RUNNER_OS" == "Windows" ]]; then
+            7z a "dist/$archive" ./build/Release/Disstortion.clap
+          else
+            (cd build/Release && zip "../../dist/$archive" Disstortion.clap)
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Disstortion-${{ matrix.name }}
+          path: dist/*.zip
+          retention-days: 30
+
+  release:
+    name: Release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the tag matches the project version
+        run: |
+          version=$(sed -n 's/^ *VERSION \([0-9.]*\)$/\1/p' CMakeLists.txt | head -1)
+          if [[ "${GITHUB_REF_NAME}" != "v${version}" ]]; then
+            echo "::error::Tag ${GITHUB_REF_NAME} doesn't match the project version ${version} (CMakeLists.txt)"
+            exit 1
+          fi
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cat > notes.md <<'NOTES'
+          ## Installation
+          Unzip and copy `Disstortion.clap` to your CLAP folder:
+          - Linux: `~/.clap`
+          - Windows: `C:\Program Files\Common Files\CLAP` (or `%LOCALAPPDATA%\Programs\Common\CLAP`)
+          - macOS: `~/Library/Audio/Plug-Ins/CLAP`
+
+          The macOS build is not notarized (no Apple developer certificate). After copying it, remove the
+          quarantine flag or the host will refuse to load it:
+          `xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/CLAP/Disstortion.clap`
+          NOTES
+          gh release create "${GITHUB_REF_NAME}" dist/*.zip --title "${GITHUB_REF_NAME}" --notes-file notes.md --generate-notes
