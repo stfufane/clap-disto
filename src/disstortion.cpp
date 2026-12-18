@@ -387,14 +387,10 @@ bool Disstortion::guiGetResizeHints(clap_gui_resize_hints_t* hints) noexcept {
     if (mEditor == nullptr) {
         return false;
     }
-    bool fixed_aspect_ratio = mEditor->isFixedAspectRatio();
+    // The editor has a fixed size. If resizing is added, the aspect ratio is width:height (it was reported swapped).
     hints->can_resize_horizontally = false;
     hints->can_resize_vertically = false;
-    hints->preserve_aspect_ratio = fixed_aspect_ratio;
-    if (fixed_aspect_ratio) {
-        hints->aspect_ratio_width = mEditor->height() * mEditor->aspectRatio();
-        hints->aspect_ratio_height = mEditor->width();
-    }
+    hints->preserve_aspect_ratio = false;
     return true;
 }
 
