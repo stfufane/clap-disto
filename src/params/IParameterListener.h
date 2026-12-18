@@ -10,17 +10,9 @@ public:
     explicit IParameterListener(Parameter* param);
     virtual ~IParameterListener();
 
-    // Copy constructor: register this new listener with the same parameter
-    IParameterListener(const IParameterListener& other);
-
-    // Move constructor: transfer the registration from 'other' to 'this'
-    IParameterListener(IParameterListener&& other) noexcept;
-
-    // Copy assignment: rewire this listener to other's parameter
-    IParameterListener& operator=(const IParameterListener& other);
-
-    // Move assignment: transfer registration from other to this
-    IParameterListener& operator=(IParameterListener&& other) noexcept;
+    // The parameter keeps a pointer to its listeners: they can't be copied or moved.
+    IParameterListener(const IParameterListener&) = delete;
+    IParameterListener& operator=(const IParameterListener&) = delete;
 
     virtual void onParameterUpdated(double new_value) = 0;
 protected:
