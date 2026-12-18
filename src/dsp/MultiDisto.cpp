@@ -35,15 +35,15 @@ void MultiDisto::setParameter(clap_id param_id, double value) {
         mDriveDependentsDirty = true;
         break;
 
-    // Filter type indices match SvfFilter::types()
+    // Filter type indices are the ones of SvfFilter::kParamTypes
     case ePreFilterOn: mPreFilterAmount = value > .5 ? 1. : 0.; break;
-    case ePreFilterType: mPreFilter.setType(static_cast<SvfFilter::Type>(std::lround(value))); break;
+    case ePreFilterType: mPreFilter.setType(SvfFilter::typeFromParamIndex(value)); break;
     case ePreFilterFreq: mPreFilter.setFreq(denormalized()); break;
     case ePreFilterQ: mPreFilter.setQ(denormalized()); break;
     case ePreFilterGain: mPreFilter.setGainDb(denormalized()); break;
 
     case ePostFilterOn: mPostFilterAmount = value > .5 ? 1. : 0.; break;
-    case ePostFilterType: mPostFilter.setType(static_cast<SvfFilter::Type>(std::lround(value))); break;
+    case ePostFilterType: mPostFilter.setType(SvfFilter::typeFromParamIndex(value)); break;
     case ePostFilterFreq: mPostFilter.setFreq(denormalized()); break;
     case ePostFilterQ: mPostFilter.setQ(denormalized()); break;
     case ePostFilterGain: mPostFilter.setGainDb(denormalized()); break;

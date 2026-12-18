@@ -2,6 +2,7 @@
 
 #include "SmoothedValue.h"
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <numbers>
@@ -34,6 +35,25 @@ public:
 
     static std::vector<std::string> types() {
         return {"LowPass", "HighPass", "BandPass", "Notch", "Peak", "AllPass", "LowShelf", "HighShelf"};
+    }
+
+    // The types exposed by the filter type parameters, in parameter order. The DSP supports all the types:
+    // exposing another one is adding it here (and a button in FilterSelector).
+    // The parameter index is saved in presets and automation: this list is append only.
+    static constexpr std::array kParamTypes{Type::LowPass, Type::HighPass, Type::BandPass};
+
+    static std::vector<std::string> paramTypeNames() {
+        const auto names = types();
+        std::vector<std::string> param_names;
+        for (const auto type : kParamTypes) {
+            param_names.push_back(names[static_cast<size_t>(type)]);
+        }
+        return param_names;
+    }
+
+    static Type typeFromParamIndex(double index) {
+        const auto i = std::clamp<long>(std::lround(index), 0, static_cast<long>(kParamTypes.size()) - 1);
+        return kParamTypes[static_cast<size_t>(i)];
     }
 
     void setSampleRate(double sample_rate, double smoothing_ms = 20.) {
