@@ -44,8 +44,6 @@ public:
     [[nodiscard]] size_t count() const noexcept { return mParameters.size(); }
 
     [[nodiscard]] bool isValidParamId(const clap_id param_id) const noexcept { return mIdToParameter.contains(param_id); }
-    [[nodiscard]] double getParamValue(const clap_id param_id) const { return mIdToParameter.at(param_id)->getValue(); }
-    [[nodiscard]] const ParamValueType& getParamValueType(const clap_id param_id) const { return mIdToParameter.at(param_id)->getValueType(); }
 
     [[nodiscard]] Parameter* getParamById(clap_id id) const noexcept;
     [[nodiscard]] Parameter* getParamByIndex(size_t index) const noexcept;

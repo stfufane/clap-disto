@@ -17,10 +17,11 @@ void MultiDisto::init(const params::Parameters& parameters) {
 
 void MultiDisto::setParameter(clap_id param_id, double value) {
     using namespace params;
-    if (mParameters == nullptr || !mParameters->isValidParamId(param_id)) {
+    const auto* param = mParameters ? mParameters->getParamById(param_id) : nullptr;
+    if (param == nullptr) {
         return;
     }
-    const auto denormalized = [&] { return mParameters->getParamValueType(param_id).denormalizedValue(value); };
+    const auto denormalized = [&] { return param->getValueType().denormalizedValue(value); };
 
     switch (param_id) {
     case eAsymmetry: mAsymmetry = denormalized(); break;

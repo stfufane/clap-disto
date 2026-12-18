@@ -27,19 +27,28 @@ template<typename FLOATING_TYPE>
     return std::fabs(a - b) < kEpsilon;
 }
 
-[[nodiscard]] inline double stringToDouble(const std::string& str) {
+// Parses the number at the beginning of the string (leading spaces allowed, e.g. " 12 dB" -> 12).
+// Returns nothing if there's no number: never throws, it's called from noexcept host callbacks.
+[[nodiscard]] inline std::optional<double> stringToDouble(const std::string& str) {
+    const auto start = str.find_first_not_of(' ');
+    if (start == std::string::npos) {
+        return std::nullopt;
+    }
 #ifdef __APPLE__
-    char* end;
-    double result = std::strtod(str.c_str(), &end);
-    if (end == str.c_str()) {
-        throw std::invalid_argument("Invalid number format");
+    // std::from_chars for floating point needs macOS 13.3.
+    const char* begin = str.c_str() + start;
+    char* end = nullptr;
+    const double result = std::strtod(begin, &end);
+    if (end == begin) {
+        return std::nullopt;
     }
     return result;
 #else
+    // from_chars doesn't accept a leading '+'.
+    const char* begin = str.c_str() + start + (str[start] == '+' ? 1 : 0);
     double result = 0.0;
-    auto [ptr, ec] = std::from_chars(str.c_str(), str.c_str() + str.size(), result);
-    if (ec != std::errc{}) {
-        throw std::invalid_argument("Invalid number format");
+    if (auto [ptr, ec] = std::from_chars(begin, str.c_str() + str.size(), result); ec != std::errc{}) {
+        return std::nullopt;
     }
     return result;
 #endif

@@ -238,20 +238,36 @@ bool Disstortion::paramsInfo(uint32_t paramIndex, clap_param_info* info) const n
     return true;
 }
 
+// These are noexcept: an unknown id (e.g. from an old project) or a text that can't be parsed must return
+// false, never throw (an exception would call std::terminate and take the host down).
 bool Disstortion::paramsValue(clap_id paramId, double* value) noexcept {
-    *value = mParameters.getParamValue(paramId);
+    const auto* param = mParameters.getParamById(paramId);
+    if (param == nullptr) {
+        return false;
+    }
+    *value = param->getValue();
     return true;
 }
 
 bool Disstortion::paramsValueToText(clap_id paramId, double value, char* display, uint32_t size) noexcept {
-    const auto& value_type = mParameters.getParamValueType(paramId);
-    snprintf(display, size, "%s", value_type.toText(value).c_str());
+    const auto* param = mParameters.getParamById(paramId);
+    if (param == nullptr) {
+        return false;
+    }
+    snprintf(display, size, "%s", param->getValueType().toText(value).c_str());
     return true;
 }
 
 bool Disstortion::paramsTextToValue(clap_id paramId, const char* display, double* value) noexcept {
-    const auto& value_type = mParameters.getParamValueType(paramId);
-    *value = value_type.toValue(display);
+    const auto* param = mParameters.getParamById(paramId);
+    if (param == nullptr || display == nullptr) {
+        return false;
+    }
+    const auto parsed = param->getValueType().toValue(display);
+    if (!parsed) {
+        return false;
+    }
+    *value = *parsed;
     return true;
 }
 
