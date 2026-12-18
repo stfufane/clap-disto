@@ -94,8 +94,9 @@ inline bool writeToClapStream(const std::string& str, const clap_ostream* stream
     while (remaining > 0) {
         // Try to write remaining bytes
         const auto written = stream->write(stream, buffer + (str.size() - remaining), remaining);
-        if (written < 0) {
-            return false; // Write error occurred
+        // -1 is an error, 0 means the host can't take more: stop instead of looping forever.
+        if (written <= 0) {
+            return false;
         }
         remaining -= written;
     }
