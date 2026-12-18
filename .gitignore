@@ -4,6 +4,7 @@
 
 cmake-build-debug
 cmake-build-release
+build
 .env
 
 /cmake/mac/sign_plugin.sh
