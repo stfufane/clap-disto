@@ -29,6 +29,9 @@ Parameter::Parameter(clap_id id, const std::string& name, std::unique_ptr<ParamV
 }
 
 void Parameter::setValue(double value) {
+    // Values can come from preset files (hand edited, or saved by a later version with more drive types):
+    // the DSP uses stepped values as indices, they must stay in range.
+    value = std::clamp(value, mInfo.min_value, mInfo.max_value);
     if (isStepped()) {
         value = std::round(value);
     }
