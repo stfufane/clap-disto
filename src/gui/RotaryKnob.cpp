@@ -74,7 +74,8 @@ void RotaryKnob::mouseDown(const visage::MouseEvent& e) {
 }
 
 void RotaryKnob::mouseUp(const visage::MouseEvent& e) {
-    if (e.isLeftButton()) {
+    // Only end the gesture started by mouseDown: a double click resets the value with its own gesture.
+    if (e.isLeftButton() && mIsDragging) {
         mIsDragging = false;
         endChangeGesture();
     }
