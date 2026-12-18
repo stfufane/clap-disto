@@ -1,10 +1,52 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
-<svg width="100%" height="100%" viewBox="0 0 60 36" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xml:space="preserve" xmlns:serif="http://www.serif.com/" style="fill-rule:evenodd;clip-rule:evenodd;stroke-linecap:round;stroke-miterlimit:5;" color="#ffffff">
-    <g transform="matrix(1,0,0,1,-14.5905,-480.802)">
-        <g transform="matrix(0.78125,0,0,0.783133,-380.309,0)">
-            <g transform="matrix(1.00258,0,0,1.07012,458.521,-45.2964)">
-                <path d="M59.559,628.483C59.559,628.483 67.754,627.923 76.581,627.943C83.297,627.958 90.378,628.31 94.497,629.5C102.809,631.901 109.43,646.632 109.43,646.632" style="fill:none;stroke:white;stroke-width:4.82px;"/>
+<svg
+   width="100%"
+   height="100%"
+   viewBox="0 0 60 36"
+   version="1.1"
+   xml:space="preserve"
+   style="fill-rule:evenodd;clip-rule:evenodd;stroke-linecap:round;stroke-miterlimit:5;"
+   color="#ffffff"
+   id="svg3"
+   sodipodi:docname="lowpass.svg"
+   inkscape:version="1.4.4 (1:1.4.4+202605061436+dcaf3e7d9e)"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg"><defs
+   id="defs3" /><sodipodi:namedview
+   id="namedview3"
+   pagecolor="#ffffff"
+   bordercolor="#000000"
+   borderopacity="0.25"
+   inkscape:showpageshadow="2"
+   inkscape:pageopacity="0.0"
+   inkscape:pagecheckerboard="0"
+   inkscape:deskcolor="#d1d1d1"
+   inkscape:zoom="15.466667"
+   inkscape:cx="30"
+   inkscape:cy="17.974138"
+   inkscape:window-width="1920"
+   inkscape:window-height="1004"
+   inkscape:window-x="0"
+   inkscape:window-y="0"
+   inkscape:window-maximized="1"
+   inkscape:current-layer="path1" />
+    <g
+   transform="matrix(1,0,0,1,-14.5905,-480.802)"
+   id="g3">
+        <g
+   transform="matrix(0.78125,0,0,0.783133,-380.309,0)"
+   id="g2">
+            <g
+   transform="matrix(1.00258,0,0,1.07012,458.521,-45.2964)"
+   id="g1">
+                <g
+   id="path1"
+   style="opacity:1"><path
+     style="baseline-shift:baseline;clip-rule:nonzero;display:inline;overflow:visible;vector-effect:none;fill:#ffffff;fill-rule:nonzero;stroke-linecap:butt;enable-background:accumulate;stop-color:#000000;stop-opacity:1;fill-opacity:1;stroke:none;stroke-opacity:1"
+     d="m 76.585937,625.5332 c -8.932308,-0.0202 -17.191406,0.54492 -17.191406,0.54492 a 2.4100001,2.4100001 0 0 0 -2.240234,2.56836 2.4100001,2.4100001 0 0 0 2.568359,2.24024 c 0,0 8.131824,-0.55297 16.853516,-0.5332 6.635575,0.0148 13.718763,0.44018 17.251953,1.46093 3.057452,0.88318 6.691245,4.71071 9.255855,8.50196 2.56462,3.79124 4.14844,7.30273 4.14844,7.30273 a 2.4100001,2.4100001 0 0 0 3.18555,1.21094 2.4100001,2.4100001 0 0 0 1.21094,-3.18555 c 0,0 -1.72886,-3.85479 -4.55274,-8.0293 -2.82388,-4.1745 -6.65561,-8.91186 -11.910154,-10.42968 -4.704811,-1.35925 -11.783654,-1.63717 -18.580079,-1.65235 z"
+     id="path5" /></g>
             </g>
         </g>
     </g>

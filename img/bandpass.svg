@@ -1,11 +1,21 @@
-<?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
-<svg width="100%" height="100%" viewBox="0 0 60 36" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xml:space="preserve" xmlns:serif="http://www.serif.com/" style="fill-rule:evenodd;clip-rule:evenodd;stroke-linecap:round;stroke-miterlimit:5;">
-    <g transform="matrix(1,0,0,1,-144.636,-480.802)">
-        <g transform="matrix(0.78125,0,0,0.783133,-380.309,0)">
-            <g transform="matrix(1.11132,0,0,0.88827,446.158,84.7123)">
-                <path d="M214.64,632.654C228.367,603.879 243.256,601.413 259.631,632.654" style="fill:none;stroke:white;stroke-width:4.97px;"/>
-            </g>
-        </g>
-    </g>
+<?xml version="1.0" encoding="UTF-8" standalone="no" ?>
+<svg
+    width="100%"
+    height="100%"
+    viewBox="0 0 60 36"
+    version="1.1"
+    xml:space="preserve"
+    style="fill-rule:evenodd;clip-rule:evenodd;stroke-linecap:round;stroke-miterlimit:5;"
+    id="svg3"
+    xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+    xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+    xmlns="http://www.w3.org/2000/svg"
+    xmlns:svg="http://www.w3.org/2000/svg"
+>
+    <path
+        d="m 214.64,632.654 c 11.55191,-31.10021 34.58758,-31.10021 44.991,0"
+        style="clip-rule:evenodd;fill:none;fill-rule:evenodd;stroke:#ffffff;stroke-width:4.96944;stroke-linecap:round;stroke-miterlimit:5;stroke-dasharray:none;stroke-opacity:1"
+        id="path1"
+        transform="matrix(0.86821875,0,0,0.69563355,-176.38406,-414.461)"
+    />
 </svg>
