@@ -68,6 +68,9 @@ concept Range = requires(T t) {
 
 template <Range R>
 std::string rangeValues(const R& r, const std::string_view sep = ", ") {
+    if (std::ranges::empty(r)) {
+        return "[]";
+    }
     std::stringstream ss;
     ss << "[";
     std::ranges::for_each(r, [&](const auto& v) {
