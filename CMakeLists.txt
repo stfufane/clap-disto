@@ -71,6 +71,8 @@ set(PARAM_FILES
 )
 
 set(PRESET_FILES
+        src/presets/PresetFormat.cpp
+        src/presets/PresetFormat.h
         src/presets/PresetManager.cpp
         src/presets/PresetManager.h
 )
@@ -128,6 +130,23 @@ if (APPLE)
     include(cmake/mac/utils.cmake)
 else()
     set_target_properties(${PROJECT_NAME} PROPERTIES SUFFIX ".clap" PREFIX "")
+endif()
+
+# Unit tests for the logic that doesn't need a host (parameters, preset format): ctest --test-dir <build dir>
+option(BUILD_TESTS "Build the unit tests" ON)
+if (BUILD_TESTS)
+    enable_testing()
+    add_executable(disstortion_tests
+            tests/tests.cpp
+            src/params/IParameterListener.cpp
+            src/params/Parameter.cpp
+            src/params/Parameters.cpp
+            src/params/ValueMapping.cpp
+            src/presets/PresetFormat.cpp)
+    target_include_directories(disstortion_tests PRIVATE src)
+    target_link_libraries(disstortion_tests PRIVATE clap nlohmann_json)
+    target_compile_definitions(disstortion_tests PRIVATE PROJECT_VERSION="${PROJECT_VERSION}")
+    add_test(NAME disstortion_tests COMMAND disstortion_tests)
 endif()
 
 option(COPY_AFTER_BUILD "Copy the clap to ~/Library on MACOS, ~/.clap on linux" TRUE)

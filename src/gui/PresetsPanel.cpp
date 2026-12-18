@@ -3,6 +3,7 @@
 #include "disstortion.h"
 #include "embedded/disto_images.h"
 #include "embedded/disto_fonts.h"
+#include "presets/PresetFormat.h"
 #include "presets/PresetManager.h"
 
 namespace stfefane::gui {
@@ -129,7 +130,7 @@ void PresetsPanel::hideNameEditor() {
 }
 
 void PresetsPanel::commitNameEditor() {
-    const auto preset_name = presets::PresetManager::sanitizePresetName(mNameEditor.text().toUtf8());
+    const auto preset_name = presets::sanitizePresetName(mNameEditor.text().toUtf8());
     if (!preset_name) {
         // Stay in the editor, with a hint.
         mNameEditor.setText("");

@@ -57,9 +57,6 @@ public:
     [[nodiscard]] bool isCurrentPresetAFile() const;
     [[nodiscard]] bool presetExists(std::string_view preset_name) const;
 
-    // Returns a name usable as a file name (forbidden characters removed, trimmed), or nothing if there's no usable name left.
-    [[nodiscard]] static std::optional<std::string> sanitizePresetName(std::string_view preset_name);
-
     void resetPresetState();
     // Overwrites the preset if it already exists: ask the user before.
     bool savePreset(std::string_view preset_name);
@@ -71,9 +68,6 @@ public:
     void removeListener(Listener* listener);
 
 private:
-    // Bump it only when the state format or the meaning of stored values changes, and add the migration
-    // from the previous version in parseValues().
-    static constexpr int kStateVersion = 1;
     static constexpr auto kInitPreset = "init"sv;
     static constexpr auto kExtension = ".diss"sv;
 
@@ -83,7 +77,6 @@ private:
 
     // Values ordered like Parameters::getParams().
     using Values = std::vector<double>;
-    [[nodiscard]] std::optional<Values> parseValues(const nlohmann::json& j) const;
     [[nodiscard]] std::optional<Values> readPresetFile(std::string_view preset_name) const;
     [[nodiscard]] Values currentValues() const;
     [[nodiscard]] Values defaultValues() const;
