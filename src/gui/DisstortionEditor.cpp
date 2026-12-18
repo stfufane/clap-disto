@@ -53,6 +53,25 @@ DisstortionEditor::DisstortionEditor(Disstortion& d)
     mPalette.setColor(mPresetsPanelPalette, visage::ToggleButton::ToggleButtonOff, 0xff00798c);
     mPalette.setColor(mPresetsPanelPalette, visage::ToggleButton::ToggleButtonOffHover, 0xff00798c);
 
+    // visage doesn't export the popup menu theme ids in a header: they are found by name.
+    // The popups don't inherit the presets panel override, they use these global colors.
+    const auto popup_colors = visage::theme::ColorId::nameIdMap();
+    const auto popup_values = visage::theme::ValueId::nameIdMap();
+    const auto set_popup_color = [&](const std::string& name, unsigned int color) {
+        if (const auto it = popup_colors.find(name); it != popup_colors.end()) {
+            mPalette.setColor(it->second, color);
+        }
+    };
+    set_popup_color("PopupMenuBackground", 0xffedae49);
+    set_popup_color("PopupMenuBorder", 0xff003d5b);
+    set_popup_color("PopupMenuText", 0xff003d5b);
+    set_popup_color("PopupMenuDisabledText", 0x80003d5b);
+    set_popup_color("PopupMenuSelection", 0xff00798c);
+    set_popup_color("PopupMenuSelectionText", 0xffedae49);
+    if (const auto it = popup_values.find("PopupFontSize"); it != popup_values.end()) {
+        mPalette.setValue(it->second, 14.f);
+    }
+
     mDrive.setFontSize(42.f);
 
     mGlitchShader = std::make_unique<visage::ShaderPostEffect>(resources::shaders::vs_custom,
