@@ -27,8 +27,14 @@ private:
     RotaryKnob mGain;
     FilterSelector mType;
 
+    // Opacity of the knobs and the type selector when the filter is off.
+    static constexpr float kInactiveAlpha = .25f;
+
     bool mIsPre = true;
     bool mIsOn = true;
+    // Fades the content in/out when the filter is switched on/off (value = content opacity).
+    visage::Animation<float> mActiveAnimation { visage::Animation<float>::kSlowTime, visage::Animation<float>::kEaseOut,
+                                                visage::Animation<float>::kEaseOut };
     std::unique_ptr<params::ParameterAttachment> mOnOffAttachment;
 };
 
