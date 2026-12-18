@@ -19,7 +19,8 @@ enum class DistortionType {
 static constexpr double kMaxDriveDb = 36.;
 
 /**
- * Memoryless distortion curves, as free functions independent from MultiDisto's state.
+ * Memoryless distortion curves, as free functions so they can be used both by the audio processing
+ * and to measure their gain (see GainCompensation).
  * `drive` is a linear gain, `asym` is in [-0.5, 0.5].
  *
  * For the asymmetric curves, the asymmetry shifts the operating point of the curve (like a biased
@@ -79,20 +80,6 @@ inline double waveShaper(double input, double drive) {
     return x * (1.0 + k) / (1.0 + k * std::abs(x));
 }
 
-inline double tubeScreamer(double input, double drive) {
-    // Tube Screamer-inspired soft clipping
-    double x = input * drive * 2.0;
-    const double sign = (x >= 0.0) ? 1.0 : -1.0;
-    x = std::abs(x);
-    if (x < 1.0 / 3.0) {
-        return sign * 2.0 * x;
-    }
-    if (x < 2.0 / 3.0) {
-        return sign * (3.0 - std::pow(2.0 - 3.0 * x, 2.0)) / 3.0;
-    }
-    return sign;
-}
-
 inline double fuzz(double input, double drive, double asym) {
     // Fuzz Face-inspired germanium transistor distortion, with an asymmetric curve
     const double x = input * drive * 1.5;
@@ -103,7 +90,7 @@ inline double fuzz(double input, double drive, double asym) {
     return -(1.0 - std::exp(-ax * (2.0 - asym))) * 0.8;
 }
 
-// Dispatch for the memoryless types. The bitcrusher has a state: it is handled by MultiDisto.
+// Dispatch for the memoryless types. Bitcrusher and Tube Screamer have a state: they are handled by MultiDisto.
 inline double shape(DistortionType type, double input, double drive, double asym) {
     switch (type) {
     case DistortionType::CUBIC_SATURATION: return cubicSaturation(input, drive, asym);
@@ -111,9 +98,9 @@ inline double shape(DistortionType type, double input, double drive, double asym
     case DistortionType::ASYMMETRIC_CLIP: return asymmetricClip(input, drive, asym);
     case DistortionType::FOLDBACK: return foldback(input, drive);
     case DistortionType::WAVE_SHAPER: return waveShaper(input, drive);
-    case DistortionType::TUBE_SCREAMER: return tubeScreamer(input, drive);
     case DistortionType::FUZZ_FACE: return fuzz(input, drive, asym);
-    case DistortionType::BITCRUSHER: break;
+    case DistortionType::BITCRUSHER:
+    case DistortionType::TUBE_SCREAMER: break;
     }
     return input;
 }

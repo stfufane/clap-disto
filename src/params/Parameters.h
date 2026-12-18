@@ -25,6 +25,7 @@ enum param_ids : clap_id {
     ePostFilterGain,
     eAsymmetry,
     eMix,
+    eAutoGain,
 };
 
 class Parameters {

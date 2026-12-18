@@ -4,6 +4,7 @@
 #include "Shapers.h"
 #include "SmoothedValue.h"
 #include "SvfFilter.h"
+#include "TubeScreamer.h"
 #include <clap/id.h>
 #include <cmath>
 #include <numbers>
@@ -61,7 +62,7 @@ private:
     };
 
     void smoothValues();
-    // Values derived from the drive (drive in dB), only recomputed when it changes.
+    // Values derived from the drive and the type (drive in dB, TS settings, auto gain), only recomputed when they change.
     void updateDriveDependents();
 
     [[nodiscard]] double bitcrushDistortion(double input);
@@ -76,6 +77,7 @@ private:
     // The dry signal does the same oversampling round trip (without processing) so that it stays
     // phase-aligned with the wet one: otherwise mixing them would comb-filter the high end.
     Oversampler mDryOversampler;
+    TubeScreamer mTubeScreamer;
 
     // State for bitcrusher sample-rate reduction
     int mBitcrushPhase = 0;
@@ -91,6 +93,8 @@ private:
     SmoothedValue mMix;              // Wet/dry mix
     SmoothedValue mPreFilterAmount;  // 0 = off, 1 = on: the filters always run and are crossfaded
     SmoothedValue mPostFilterAmount;
+    SmoothedValue mAutoGain;         // Compensation gain for the current type/drive
+    SmoothedValue mAutoGainAmount;   // 0 = off, 1 = on
 
     double mDriveDb = 0.;
     bool mDriveDependentsDirty = true;

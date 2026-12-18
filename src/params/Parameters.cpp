@@ -12,6 +12,7 @@ Parameters::Parameters() {
              std::make_unique<ParamValueType>(-0.5, 0.5, 0., std::string(), MappingType::BipolarSCurve));
     addParameter(eInGain, "Input Gain", std::make_unique<ParamValueType>(-12., 24., 0., " dB", MappingType::Logarithmic));
     addParameter(eOutGain, "Output Gain", std::make_unique<ParamValueType>(-24., 6., 0., " dB", MappingType::Logarithmic));
+    addParameter(eAutoGain, "Auto Gain", std::make_unique<BooleanValueType>(true));
 
     addParameter(ePreFilterOn, "Pre Filter On", std::make_unique<BooleanValueType>(true));
     addParameter(ePreFilterType, "Pre Filter Type", std::make_unique<SteppedValueType>(dsp::SvfFilter::types(), 0.));

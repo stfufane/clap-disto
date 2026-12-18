@@ -1,5 +1,6 @@
 #include "MultiDisto.h"
 
+#include "GainCompensation.h"
 #include "params/Parameters.h"
 #include "utils/Logger.h"
 #include "utils/Utils.h"
@@ -10,6 +11,8 @@ namespace stfefane::dsp {
 
 void MultiDisto::init(const params::Parameters& parameters) {
     mParameters = &parameters;
+    // Build the auto gain table now, on the main thread, rather than on the first audio callback.
+    (void)GainCompensation::get();
 }
 
 void MultiDisto::setParameter(clap_id param_id, double value) {
@@ -25,7 +28,11 @@ void MultiDisto::setParameter(clap_id param_id, double value) {
     case eInGain: mInputGain = utils::dbToLinear(denormalized()); break;
     case eOutGain: mOutputGain = utils::dbToLinear(denormalized()); break;
     case eMix: mMix = value; break;
-    case eDriveType: mType = static_cast<DistortionType>(std::lround(value)); break;
+    case eAutoGain: mAutoGainAmount = value > .5 ? 1. : 0.; break;
+    case eDriveType:
+        mType = static_cast<DistortionType>(std::lround(value));
+        mDriveDependentsDirty = true;
+        break;
 
     // Filter type indices match SvfFilter::types()
     case ePreFilterOn: mPreFilterAmount = value > .5 ? 1. : 0.; break;
@@ -50,6 +57,7 @@ void MultiDisto::setSampleRate(double samplerate) {
     mPreFilter.setSampleRate(samplerate);
     mPostFilter.setSampleRate(samplerate);
     mDCBlocker.setup(samplerate);
+    mTubeScreamer.setSampleRates(samplerate, samplerate * Oversampler::FACTOR);
 
     mInputGain.setup(samplerate, 20.);
     mOutputGain.setup(samplerate, 20.);
@@ -58,6 +66,8 @@ void MultiDisto::setSampleRate(double samplerate) {
     mMix.setup(samplerate, 20.);
     mPreFilterAmount.setup(samplerate, 10.);
     mPostFilterAmount.setup(samplerate, 10.);
+    mAutoGain.setup(samplerate, 10.);
+    mAutoGainAmount.setup(samplerate, 20.);
 }
 
 void MultiDisto::reset() {
@@ -66,13 +76,16 @@ void MultiDisto::reset() {
     mDCBlocker.reset();
     mOversampler.reset();
     mDryOversampler.reset();
+    mTubeScreamer.reset();
     mBitcrushPhase = 0;
     mBitcrushHold = 0.;
     // Jump directly to the target values, there's nothing to smooth from after a reset.
-    for (auto* value : {&mInputGain, &mOutputGain, &mDrive, &mAsymmetry, &mMix, &mPreFilterAmount, &mPostFilterAmount}) {
+    for (auto* value : {&mInputGain, &mOutputGain, &mDrive, &mAsymmetry, &mMix, &mPreFilterAmount, &mPostFilterAmount,
+                        &mAutoGainAmount}) {
         value->snap();
     }
     updateDriveDependents();
+    mAutoGain.snap();
 }
 
 double MultiDisto::process(double input) {
@@ -96,6 +109,12 @@ double MultiDisto::process(double input) {
     // neutral used to cause a jump in the signal (and stale filter states) when leaving that position.
     auto& upsampled = mOversampler.upsample(signal);
     switch (mType) {
+    case DistortionType::TUBE_SCREAMER:
+        mTubeScreamer.setAsymmetry(mAsymmetry);
+        for (auto& sample : upsampled) {
+            sample = mTubeScreamer.processClipping(sample);
+        }
+        break;
     case DistortionType::BITCRUSHER:
         // Processed at the base rate below
         break;
@@ -107,13 +126,18 @@ double MultiDisto::process(double input) {
     }
     signal = mOversampler.downsample();
 
-    if (mType == DistortionType::BITCRUSHER) {
+    if (mType == DistortionType::TUBE_SCREAMER) {
+        signal = mTubeScreamer.processTone(signal);
+    } else if (mType == DistortionType::BITCRUSHER) {
         // Aliasing is part of the bitcrusher sound: run it at the base rate. The oversampler round trip
         // above keeps the same phase response as the other types.
         signal = bitcrushDistortion(signal);
     }
 
     signal = mDCBlocker.process(signal);
+
+    // Auto gain: bring the wet signal back to the level of its input
+    signal *= 1. + mAutoGainAmount * (mAutoGain - 1.);
 
     // Post-filter, same as the pre-filter
     const double post_filtered = mPostFilter.process(signal);
@@ -141,10 +165,14 @@ void MultiDisto::smoothValues() {
     mMix.process();
     mPreFilterAmount.process();
     mPostFilterAmount.process();
+    mAutoGain.process();
+    mAutoGainAmount.process();
 }
 
 void MultiDisto::updateDriveDependents() {
     mDriveDb = std::clamp(utils::linearToDB(mDrive), 0., kMaxDriveDb);
+    mTubeScreamer.setDrive(mDriveDb / kMaxDriveDb);
+    mAutoGain = GainCompensation::get().gain(mType, mDriveDb);
     mDriveDependentsDirty = false;
 }
 

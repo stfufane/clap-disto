@@ -31,13 +31,16 @@ CPMAddPackage("gh:nlohmann/json@3.12.0")
 CPMAddPackage("gh:gabime/spdlog@1.17.0")
 
 set(DSP_FILES
+        src/dsp/GainCompensation.cpp
+        src/dsp/GainCompensation.h
         src/dsp/MultiDisto.cpp
         src/dsp/MultiDisto.h
         src/dsp/OverSampler.cpp
         src/dsp/OverSampler.h
         src/dsp/SmoothedValue.h
         src/dsp/Shapers.h
-        src/dsp/SvfFilter.h)
+        src/dsp/SvfFilter.h
+        src/dsp/TubeScreamer.h)
 
 set(GUI_FILES
         src/gui/DisstortionEditor.h
