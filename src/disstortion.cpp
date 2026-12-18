@@ -301,8 +301,9 @@ void Disstortion::onPosixFd(int fd, clap_posix_fd_flags_t flags) noexcept {
 #endif
 
 bool Disstortion::guiIsApiSupported(const char* api, bool is_floating) noexcept {
+    // Floating windows would need guiSetTransient/guiShow/guiHide and a parent-less visage window.
     if (is_floating) {
-        return true;
+        return false;
     }
 #ifdef _WIN32
     if (strcmp(api, CLAP_WINDOW_API_WIN32) == 0) {
@@ -322,9 +323,9 @@ bool Disstortion::guiIsApiSupported(const char* api, bool is_floating) noexcept 
 
 bool Disstortion::guiCreate(const char* api, bool is_floating) noexcept {
     LOG_INFO("ui", "[guiCreate]");
-    // if (is_floating) {
-    //     return true;
-    // }
+    if (is_floating) {
+        return false;
+    }
     if (mEditor) {
         return true;
     }
@@ -342,7 +343,11 @@ void Disstortion::guiDestroy() noexcept {
         _host.posixFdSupportUnregister(mEditor->window()->posixFd());
     }
 #endif
-    mEditor->close();
+    if (mEditor) {
+        mEditor->close();
+        // Destroy it so that its parameter listeners are removed and a fresh editor is built on the next guiCreate.
+        mEditor.reset();
+    }
 }
 
 bool Disstortion::guiSetParent(const clap_window* window) noexcept {

@@ -3,6 +3,8 @@
 #include "embedded/disto_fonts.h"
 #include "embedded/disto_images.h"
 
+#include <cmath>
+
 namespace stfefane::gui {
 
 DriveSelector::DriveSelector(Disstortion& d, clap_id param_id)
@@ -35,9 +37,12 @@ void DriveSelector::resized() {
     mPrevButton.setBounds(half_w - button_margin - button_width, half_h, button_width, button_height);
     mNextButton.setBounds(half_w + button_margin, half_h, button_width, button_height);
 }
+
 void DriveSelector::updateValue(double increment) {
-    const auto current_type = mCurrentValue.load(std::memory_order_relaxed);
-    const auto new_val = static_cast<int>(current_type + increment) % nbSteps();
+    const auto nb_steps = static_cast<long>(nbSteps());
+    const auto current_type = std::lround(mCurrentValue.load(std::memory_order_relaxed));
+    // Proper modulo for negative values (C++ % keeps the sign of the dividend), so prev wraps to the last type.
+    const auto new_val = ((current_type + std::lround(increment)) % nb_steps + nb_steps) % nb_steps;
     beginChangeGesture();
     performChange(static_cast<double>(new_val));
     endChangeGesture();

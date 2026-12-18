@@ -59,15 +59,20 @@ DisstortionEditor::DisstortionEditor(Disstortion& d)
                                                                resources::shaders::fs_glitch);
     mDrive.setPostEffect(mGlitchShader.get());
 
-    // Add a listener on the drive value to make the glitch effect react to the level of drive.
-    mDriveAttachment = std::make_unique<params::ParameterAttachment>(d.getParameter(params::eDrive), [&](params::Parameter* param, double new_val) {
+    // Make the glitch effect react to the level of drive (0 = no glitch).
+    const auto update_glitch_amount = [this](params::Parameter* param, double new_val) {
         const auto linear_gain = utils::dbToLinear(param->getValueType().denormalizedValue(new_val));
         if (utils::almostEqual(linear_gain, 1.)) {
             mGlitchShader->setUniformValue("u_glitch_amount", 0.f);
         } else {
             mGlitchShader->setUniformValue("u_glitch_amount", static_cast<float>(linear_gain) / 15.f);
         }
-    });
+    };
+
+    auto* drive_param = d.getParameter(params::eDrive);
+    mDriveAttachment = std::make_unique<params::ParameterAttachment>(drive_param, update_glitch_amount);
+    // The listener is only called on changes: initialize the uniform with the current value.
+    update_glitch_amount(drive_param, drive_param->getValue());
 }
 
 void DisstortionEditor::draw(visage::Canvas& canvas) {

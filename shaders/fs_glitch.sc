@@ -7,7 +7,7 @@ SAMPLER2D(s_texture, 0);
 uniform vec4 u_time;
 uniform vec4 u_atlas_scale;
 uniform vec4 u_dimensions;
-uniform vec4 u_color_mult;
+// uniform vec4 u_color_mult;
 uniform vec4 u_glitch_amount; // x component controls strength (0=no glitch, 1=current, >1 more)
 
 float random(vec2 uv) {
@@ -45,9 +45,7 @@ vec3 glitch2(vec2 value, float time) {
 }
 
 void main() {
-  float amount = u_glitch_amount.x; // 0 = no effect, 1 = baseline, >1 = stronger
-  // Keep backward-compatible default if uniform isn't set
-  amount = (amount <= 0.0) ? 1.0 : amount;
+  float amount = max(u_glitch_amount.x, 0.0); // 0 = no effect, 1 = baseline, >1 = stronger
   // Increase stripe density a bit with amount as well
   float freq = 1.0 + (amount - 1.0) * 0.75; // 1.0 at baseline, up to ~1.75x at amount=2
 
@@ -61,4 +59,3 @@ void main() {
   gl_FragColor.rgb = gl_FragColor.rgb * u_color_mult.rgb;
   gl_FragColor.a = a * u_color_mult.a;
 }
-
