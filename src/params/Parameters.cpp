@@ -39,10 +39,8 @@ void Parameters::addParameter(clap_id id, const std::string& name, std::unique_p
 }
 
 [[nodiscard]] Parameter* Parameters::getParamById(clap_id id) const noexcept {
-    if (!mIdToParameter.contains(id)) {
-        return nullptr;
-    }
-    return mIdToParameter.at(id);
+    const auto it = mIdToParameter.find(id);
+    return it != mIdToParameter.end() ? it->second : nullptr;
 }
 
 [[nodiscard]] Parameter* Parameters::getParamByIndex(size_t index) const noexcept {
