@@ -26,10 +26,13 @@ FilterPanel::FilterPanel(Disstortion& d, const std::string& name, clap_id on_off
     mGain.setFontSize(10.f);
     mGain.setDisplayUnit(false);
 
-    mOnOffAttachment = std::make_unique<params::ParameterAttachment>(d.getParameter(on_off), [&](params::Parameter*, double new_val) {
+    auto* on_off_param = d.getParameter(on_off);
+    mOnOffAttachment = std::make_unique<params::ParameterAttachment>(on_off_param, [this](params::Parameter*, double new_val) {
         mIsOn = new_val > 0.5;
         redraw();
     });
+    // The listener is only called on changes: start from the current value (e.g. when the editor is reopened).
+    mIsOn = on_off_param->getValue() > 0.5;
 }
 
 void FilterPanel::draw(visage::Canvas& canvas) {
