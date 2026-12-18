@@ -17,9 +17,6 @@
 namespace stfefane::utils {
 
 constexpr auto kPI = std::numbers::pi_v<float>;
-constexpr auto kTWO_PI = 2.f * kPI;
-constexpr auto kPI_64 = std::numbers::pi_v<double>;
-constexpr auto kTWO_PI_64 = 2. * kPI_64;
 
 template<typename FLOATING_TYPE>
 [[nodiscard]] bool almostEqual(FLOATING_TYPE a, FLOATING_TYPE b) {

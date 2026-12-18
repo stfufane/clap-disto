@@ -64,8 +64,6 @@ public:
         mDirty = true;
     }
 
-    [[nodiscard]] Type getType() const { return mType; }
-
     // Clear the state and jump to the target settings.
     void reset() {
         mIc1eq = 0.;
