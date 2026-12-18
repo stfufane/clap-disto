@@ -50,7 +50,8 @@ DisstortionEditor::DisstortionEditor(Disstortion& d)
 
     mPalette.setColor(mPresetsPanelPalette, visage::ToggleButton::ToggleButtonOn, 0xff003d5b);
     mPalette.setColor(mPresetsPanelPalette, visage::ToggleButton::ToggleButtonOnHover, 0xff00798c);
-    mPalette.setColor(mPresetsPanelPalette, visage::ToggleButton::ToggleButtonOff, 0xff00798c);
+    // Preset arrows and save icons: same colors as the preset name, dark blue and teal on hover.
+    mPalette.setColor(mPresetsPanelPalette, visage::ToggleButton::ToggleButtonOff, 0xff003d5b);
     mPalette.setColor(mPresetsPanelPalette, visage::ToggleButton::ToggleButtonOffHover, 0xff00798c);
 
     // visage doesn't export the popup menu theme ids in a header: they are found by name.
