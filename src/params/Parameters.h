@@ -8,24 +8,31 @@
 
 namespace stfefane::params {
 
+// Parameter ids are stored by hosts (automation, mappings) and in presets: they must NEVER change.
+// - Each id is explicit and assigned once: the order of this list doesn't matter.
+// - New parameter: take the next free id.
+// - Removed parameter: comment its id out as retired and never reuse it.
+// - A parameter whose range or meaning changes should get a new id (or a migration, see PresetManager).
+// The display order in the host is the order of the addParameter() calls in Parameters.cpp.
 enum param_ids : clap_id {
-    eDrive,
-    eDriveType,
-    eInGain,
-    eOutGain,
-    ePreFilterOn,
-    ePreFilterType,
-    ePreFilterFreq,
-    ePreFilterQ,
-    ePreFilterGain,
-    ePostFilterOn,
-    ePostFilterType,
-    ePostFilterFreq,
-    ePostFilterQ,
-    ePostFilterGain,
-    eAsymmetry,
-    eMix,
-    eAutoGain,
+    eDrive          = 0,
+    eDriveType      = 1,
+    eInGain         = 2,
+    eOutGain        = 3,
+    ePreFilterOn    = 4,
+    ePreFilterType  = 5,
+    ePreFilterFreq  = 6,
+    ePreFilterQ     = 7,
+    ePreFilterGain  = 8,
+    ePostFilterOn   = 9,
+    ePostFilterType = 10,
+    ePostFilterFreq = 11,
+    ePostFilterQ    = 12,
+    ePostFilterGain = 13,
+    eAsymmetry      = 14,
+    eMix            = 15,
+    eAutoGain       = 16,
+    // Next free id: 17
 };
 
 class Parameters {

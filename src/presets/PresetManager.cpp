@@ -13,9 +13,12 @@ PresetManager::PresetManager(Disstortion& d) : mDisstortion(d) {
 nlohmann::json PresetManager::getCurrentState() const {
     nlohmann::json j;
     // Store all parameters in the JSON object
-    j["state_version"] = PROJECT_VERSION;
+    j["state_version"] = kStateVersion;
+    j["plugin_version"] = PROJECT_VERSION; // informative only
+    // Keyed by clap_id (which must never change), so that parameters can be renamed safely.
+    auto& params = j["parameters"];
     for (const auto& param: mDisstortion.getParameters().getParams()) {
-        j[param->getInfo().name] = param->getValue();
+        params[std::to_string(param->getInfo().id)] = param->getValue();
     }
     return j;
 }
@@ -25,15 +28,29 @@ bool PresetManager::loadStateFromBuffer(const char* buffer) const {
         nlohmann::json j = nlohmann::json::parse(buffer);
         LOG_DEBUG("param", "[stateLoad] -> {}", j.dump(4));
 
-        const auto state_version = j["state_version"].get<std::string>();
-        if (state_version == PROJECT_VERSION) {
-            for (const auto& param: mDisstortion.getParameters().getParams()) {
-                mDisstortion.setParameterFromMainThread(param->getInfo().id, j[param->getInfo().name].get<double>());
-            }
-            mDisstortion.endMainThreadParameterChanges();
-        } else {
-            // TODO: handle changes between versions.
+        // Development files saved before v1 have no integer state_version (version 0).
+        const auto version_it = j.find("state_version");
+        const int version = (version_it != j.end() && version_it->is_number_integer()) ? version_it->get<int>() : 0;
+        if (version > kStateVersion) {
+            // Saved by a newer version of the plugin: its parameters may not mean the same thing anymore.
+            LOG_ERROR("param", "State version {} is newer than the supported one ({})", version, kStateVersion);
+            return false;
         }
+        // Migrations between versions go here when they are needed, e.g. if (version < 2) { ... }
+
+        // Pre-v1 development files stored the values keyed by parameter name, at the root of the object.
+        const bool keyed_by_id = j.contains("parameters") && j["parameters"].is_object();
+        const auto& values = keyed_by_id ? j["parameters"] : j;
+
+        for (const auto& param: mDisstortion.getParameters().getParams()) {
+            const auto& info = param->getInfo();
+            const auto key = keyed_by_id ? std::to_string(info.id) : std::string(info.name);
+            // A parameter missing from the state (e.g. added in a later version) gets its default value.
+            const auto it = values.find(key);
+            const double value = (it != values.end() && it->is_number()) ? it->get<double>() : info.default_value;
+            mDisstortion.setParameterFromMainThread(info.id, value);
+        }
+        mDisstortion.endMainThreadParameterChanges();
         return true;
     } catch (std::exception& e) {
         LOG_ERROR("param", "Disstortion: Failed to load state -> {}", e.what());
@@ -109,7 +126,13 @@ void PresetManager::loadPreset(PresetLoad load) {
     if (!current_preset_index) {
         return;
     }
-    const auto new_index = (static_cast<int>(*current_preset_index) + (load == PresetLoad::eNext ? 1 : -1)) % mPresetList.size();
+    const auto nb_presets = mPresetList.size();
+    if (nb_presets == 0) {
+        return;
+    }
+    // Adding nb_presets before subtracting keeps everything unsigned and wraps from the first to the last preset.
+    const auto new_index = load == PresetLoad::eNext ? (*current_preset_index + 1) % nb_presets
+                                                     : (*current_preset_index + nb_presets - 1) % nb_presets;
     loadPresetIndex(new_index);
 }
 

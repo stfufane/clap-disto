@@ -53,6 +53,9 @@ public:
     void notifyListeners();
 
 private:
+    // Bump it only when the state format or the meaning of stored values changes, and add the migration
+    // from the previous version in loadStateFromBuffer().
+    static constexpr int kStateVersion = 1;
     static constexpr auto kInitPreset = "init"sv;
     static constexpr auto kExtension = ".diss"sv;
 
