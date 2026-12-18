@@ -20,6 +20,7 @@ bool createDirectory(const std::filesystem::path& dir);
 std::vector<std::string> listDirectory(const std::filesystem::path& dir);
 
 bool writeFileContent(const std::filesystem::path& path, std::string_view content);
+bool removeFile(const std::filesystem::path& path);
 std::string readFileContent(const std::filesystem::path& path);
 
 } // namespace stfefane::utils::folders

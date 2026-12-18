@@ -15,7 +15,7 @@ class PresetsPanel : public visage::Frame, public presets::PresetManager::Listen
 public:
     explicit PresetsPanel(const Disstortion& d);
 
-    void currentPresetChanged(const std::string& new_preset) override;
+    void currentPresetChanged(const std::string& new_preset, bool modified) override;
     void resized() override;
     void draw(visage::Canvas& canvas) override;
 

@@ -78,9 +78,9 @@ std::string expandTilde(const char* str) {
 void setupPluginFolder() {
     LOG_INFO("fs", "Create plugin folder at {}", std::filesystem::absolute(PRESETS_DIR).generic_string());
     if (!createDirectory(PRESETS_DIR)) {
-        throw;
+        // Not fatal: the plugin works without presets (and the folder is created again when saving one).
+        LOG_ERROR("fs", "Presets will not be available");
     }
-
 
 #if DEBUG
     // Overwrite the log levels with the ones from the settings file.
@@ -100,21 +100,37 @@ bool createDirectory(const std::filesystem::path& dir) {
 }
 
 std::vector<std::string> listDirectory(const std::filesystem::path& dir) {
+    // Only the files directly in the folder: callers only get the file names, not their relative path.
     std::vector<std::string> files;
-    files.reserve(10);
-    for (const auto& dir_entry : std::filesystem::recursive_directory_iterator{dir}) {
-        files.push_back(dir_entry.path().filename().generic_string());
+    std::error_code ec;
+    for (const auto& dir_entry : std::filesystem::directory_iterator{dir, ec}) {
+        if (dir_entry.is_regular_file(ec)) {
+            files.push_back(dir_entry.path().filename().generic_string());
+        }
+    }
+    if (ec) {
+        LOG_ERROR("fs", "Could not list directory {} -> {}", dir.generic_string(), ec.message());
     }
     return files;
 }
 
 bool writeFileContent(const std::filesystem::path& path, std::string_view content) {
-    try {
-        std::ofstream file(path.generic_string());
-        file << content;
-        file.close();
-    } catch (const std::exception& e) {
-        LOG_ERROR("fs", "Impossible to write to file {} -> {}", path.generic_string(), e.what());
+    // Binary mode: the content is written as is (no newline conversion on Windows).
+    std::ofstream file(path, std::ios::binary | std::ios::trunc);
+    file << content;
+    file.close();
+    // std::ofstream doesn't throw by default: check its state instead.
+    if (!file) {
+        LOG_ERROR("fs", "Impossible to write to file {}", path.generic_string());
+        return false;
+    }
+    return true;
+}
+
+bool removeFile(const std::filesystem::path& path) {
+    std::error_code ec;
+    if (!std::filesystem::remove(path, ec)) {
+        LOG_ERROR("fs", "Impossible to remove file {} -> {}", path.generic_string(), ec ? ec.message() : "not found");
         return false;
     }
     return true;

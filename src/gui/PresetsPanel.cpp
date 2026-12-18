@@ -30,7 +30,7 @@ PresetsPanel::PresetsPanel(const Disstortion& d)
     mSaveButton.onMouseDown() = [&](const visage::MouseEvent&) { mPresetManager.savePreset("Un test"); }; // TODO: text input
 }
 
-void PresetsPanel::currentPresetChanged(const std::string& new_preset) {
+void PresetsPanel::currentPresetChanged(const std::string& new_preset, bool) {
     mPresetName.setText(new_preset);
 }
 

@@ -282,7 +282,7 @@ bool Disstortion::audioPortsInfo(uint32_t index, bool isInput, clap_audio_port_i
 }
 
 bool Disstortion::stateSave(const clap_ostream* stream) noexcept {
-    const auto j = mPresetManager->getCurrentState();
+    const auto j = mPresetManager->getSessionState();
     LOG_DEBUG("param", "[stateSave] -> {}", j.dump(4));
     return utils::writeToClapStream(j.dump(), stream);
 }
@@ -292,7 +292,7 @@ bool Disstortion::stateLoad(const clap_istream* stream) noexcept {
     if (!buffer) {
         return false;
     }
-    return mPresetManager->loadStateFromBuffer(buffer->data());
+    return mPresetManager->loadSessionState(buffer->data());
 }
 
 #ifdef __linux__
