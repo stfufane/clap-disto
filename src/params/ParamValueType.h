@@ -1,6 +1,7 @@
 #pragma once
 
 #include <algorithm>
+#include <cmath>
 #include <clap/ext/params.h>
 #include <iomanip>
 #include <ios>
@@ -59,8 +60,10 @@ struct SteppedValueType : public ParamValueType {
     }
 
     [[nodiscard]] std::string toText(double value, bool unit) const override {
-        const auto index = static_cast<size_t>(value);
-        if (index >= mValues.size()) {
+        // Round like the DSP does (a truncation would show step 0 for 0.9999).
+        const auto rounded = std::lround(value);
+        const auto index = static_cast<size_t>(rounded);
+        if (rounded < 0 || index >= mValues.size()) {
             return "INVALID INDEX";
         }
         return mValues[index];
