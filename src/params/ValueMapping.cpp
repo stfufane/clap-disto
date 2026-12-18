@@ -1,11 +1,14 @@
 #include "ValueMapping.h"
 
 #include <algorithm>
+#include <cassert>
 #include <cmath>
 
 namespace stfefane::params {
 
-ValueMapping::ValueMapping(MappingType type, double min, double max) : mType(type), mMin(min), mMax(max), mRange(mMax - mMin) {
+ValueMapping::ValueMapping(MappingType type, double min, double max) : mMin(min), mMax(max), mRange(mMax - mMin), mType(type) {
+    // A log mapping needs a strictly positive range (dB values are already logarithmic: map them linearly).
+    assert(type != MappingType::Logarithmic || (min > 0. && max > 0.));
 }
 double ValueMapping::normalize(double value) const {
     if (mRange <= 0.0) {
@@ -15,8 +18,8 @@ double ValueMapping::normalize(double value) const {
     case MappingType::Linear:
         return std::clamp((value - mMin) / mRange, 0.0, 1.0);
     case MappingType::Logarithmic: {
-        if (mMin <= 0.0 || mMax <= 0.0 || value <= 0.0) {
-            return std::clamp((value - mMin) / mRange, 0.0, 1.0);
+        if (value <= mMin) {
+            return 0.0;
         }
         const double log_min = std::log(mMin);
         const double log_max = std::log(mMax);
@@ -49,10 +52,6 @@ double ValueMapping::denormalize(double value) const {
     case MappingType::Linear:
         return mMin + value * (mMax - mMin);
     case MappingType::Logarithmic: {
-        // Guard against non-positive bounds; fallback to linear in that case
-        if (mMin <= 0.0 || mMax <= 0.0) {
-            return mMin + value * (mMax - mMin);
-        }
         const double log_min = std::log(mMin);
         const double log_max = std::log(mMax);
         const double log_val = log_min + value * (log_max - log_min);
