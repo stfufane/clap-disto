@@ -18,6 +18,21 @@ enum class DistortionType {
 
 static constexpr double kMaxDriveDb = 36.;
 
+// Whether the asymmetry has an effect with this type (the UI dims the asymmetry knob otherwise).
+constexpr bool usesAsymmetry(DistortionType type) {
+    switch (type) {
+    case DistortionType::CUBIC_SATURATION:
+    case DistortionType::TUBE_SATURATION:
+    case DistortionType::ASYMMETRIC_CLIP:
+    case DistortionType::TUBE_SCREAMER:
+    case DistortionType::FUZZ_FACE: return true;
+    case DistortionType::FOLDBACK:
+    case DistortionType::BITCRUSHER:
+    case DistortionType::WAVE_SHAPER: return false;
+    }
+    return true;
+}
+
 /**
  * Memoryless distortion curves, as free functions so they can be used both by the audio processing
  * and to measure their gain (see GainCompensation).

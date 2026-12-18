@@ -1,6 +1,7 @@
 #include "DisstortionEditor.h"
 
 #include "disstortion.h"
+#include "dsp/Shapers.h"
 #include "embedded/disto_images.h"
 #include "embedded/disto_shaders.h"
 #include "params/Parameters.h"
@@ -93,9 +94,22 @@ DisstortionEditor::DisstortionEditor(Disstortion& d)
     mDriveAttachment = std::make_unique<params::ParameterAttachment>(drive_param, update_glitch_amount);
     // The listener is only called on changes: initialize the uniform with the current value.
     update_glitch_amount(drive_param, drive_param->getValue());
+
+    // Dim the asymmetry knob when the drive type ignores it (it stays usable).
+    const auto uses_asymmetry = [](double drive_type) {
+        return dsp::usesAsymmetry(static_cast<dsp::DistortionType>(std::lround(drive_type)));
+    };
+    auto* drive_type_param = d.getParameter(params::eDriveType);
+    mDriveTypeAttachment = std::make_unique<params::ParameterAttachment>(drive_type_param, [this, uses_asymmetry](params::Parameter*, double new_val) {
+        mAsymmetryFade.setActive(uses_asymmetry(new_val));
+        redraw();
+    });
+    mAsymmetryFade.setActive(uses_asymmetry(drive_type_param->getValue()), true);
 }
 
 void DisstortionEditor::draw(visage::Canvas& canvas) {
+    mAsymmetryFade.update(*this, {&mAsymmetry});
+
     canvas.setColor(0xffffffff);
     canvas.fill(0, 0, width(), height());
     canvas.image(resources::images::disstortion_png.data, resources::images::disstortion_png.size, 0.f, 0.f, width(), height());

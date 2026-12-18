@@ -2,6 +2,7 @@
 
 #include "DriveSelector.h"
 #include "FilterPanel.h"
+#include "InactiveFade.h"
 #include "PresetsPanel.h"
 #include "RotaryKnob.h"
 
@@ -50,6 +51,10 @@ private:
     std::unique_ptr<visage::ShaderPostEffect> mGlitchShader;
 
     std::unique_ptr<params::ParameterAttachment> mDriveAttachment;
+
+    // Dims the asymmetry knob when the drive type doesn't use it.
+    InactiveFade mAsymmetryFade;
+    std::unique_ptr<params::ParameterAttachment> mDriveTypeAttachment;
 };
 
 } // namespace gui::stfefane

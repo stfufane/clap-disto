@@ -57,6 +57,7 @@ set(GUI_FILES
         src/gui/DriveSelector.h
         src/gui/FilterSelector.cpp
         src/gui/FilterSelector.h
+        src/gui/InactiveFade.h
         src/gui/PresetsPanel.cpp
         src/gui/PresetsPanel.h
 )

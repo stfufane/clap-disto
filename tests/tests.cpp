@@ -1,6 +1,8 @@
 // Unit tests for the logic that doesn't need a host: parameter mappings and the preset format.
 // Run with ctest, or directly: ./disstortion_tests (returns the number of failures).
 
+#include "dsp/Shapers.h"
+#include "dsp/TubeScreamer.h"
 #include "params/Parameters.h"
 #include "presets/PresetFormat.h"
 #include "utils/Utils.h"
@@ -138,6 +140,42 @@ void testPresetFormat() {
     }
 }
 
+// usesAsymmetry() drives the UI (the asymmetry knob is dimmed): it must match what the curves really do.
+void testUsesAsymmetry() {
+    using dsp::DistortionType;
+    const auto asymmetry_changes_output = [](DistortionType type) {
+        if (type == DistortionType::TUBE_SCREAMER) {
+            // Stateful: MultiDisto applies the asymmetry through TubeScreamer::setAsymmetry
+            const auto render = [](double asym) {
+                dsp::TubeScreamer ts;
+                ts.setSampleRates(48000., 192000.);
+                ts.setDrive(.5);
+                ts.setAsymmetry(asym);
+                double sum = 0.;
+                for (int i = 0; i < 2000; ++i) {
+                    sum += ts.processClipping(.5 * std::sin(i * .05));
+                }
+                return sum;
+            };
+            return !approxEqual(render(0.), render(.4), 1e-6);
+        }
+        // The bitcrusher is processed by MultiDisto and doesn't take the asymmetry: shape() returns the input.
+        for (const double x : {-.8, -.3, .2, .7}) {
+            if (!approxEqual(dsp::shapers::shape(type, x, 4., 0.), dsp::shapers::shape(type, x, 4., .4), 1e-9)) {
+                return true;
+            }
+        }
+        return false;
+    };
+    for (int t = 0; t <= static_cast<int>(DistortionType::FUZZ_FACE); ++t) {
+        const auto type = static_cast<DistortionType>(t);
+        if (dsp::usesAsymmetry(type) != asymmetry_changes_output(type)) {
+            ++gFailures;
+            std::cerr << "usesAsymmetry() is wrong for drive type " << t << "\n";
+        }
+    }
+}
+
 void testSanitizePresetName() {
     CHECK(presets::sanitizePresetName("My Preset") == "My Preset");
     CHECK(presets::sanitizePresetName("  ../evil/name.  ") == "evilname");
@@ -156,6 +194,7 @@ int main() {
     testValueMapping();
     testParameters();
     testPresetFormat();
+    testUsesAsymmetry();
     testSanitizePresetName();
     std::cout << (gFailures == 0 ? "All tests passed\n" : std::to_string(gFailures) + " failure(s)\n");
     return gFailures;
