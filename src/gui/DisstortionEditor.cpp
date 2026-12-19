@@ -22,8 +22,8 @@ DisstortionEditor::DisstortionEditor(Disstortion& d)
 , mAsymmetry(d, params::eAsymmetry)
 , mMix(d, params::eMix)
 , mDriveSelector(d, params::eDriveType)
-, mPreFilter(d, "Pre Filter", params::ePreFilterOn, params::ePreFilterFreq, params::ePreFilterQ, params::ePreFilterGain, params::ePreFilterType)
-, mPostFilter(d, "Post Filter", params::ePostFilterOn, params::ePostFilterFreq, params::ePostFilterQ, params::ePostFilterGain, params::ePostFilterType)
+, mPreFilter(d, "Pre Filter", params::ePreFilterOn, params::ePreFilterFreq, params::ePreFilterQ, params::ePreFilterType)
+, mPostFilter(d, "Post Filter", params::ePostFilterOn, params::ePostFilterFreq, params::ePostFilterQ, params::ePostFilterType)
 {
     LOG_INFO("ui", "[DisstortionEditor::createUI]");
 

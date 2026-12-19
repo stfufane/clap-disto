@@ -23,12 +23,12 @@ enum param_ids : clap_id {
     ePreFilterType  = 5,
     ePreFilterFreq  = 6,
     ePreFilterQ     = 7,
-    ePreFilterGain  = 8,
+    // 8: retired (Pre Filter Gain, no effect on the exposed filter types)
     ePostFilterOn   = 9,
     ePostFilterType = 10,
     ePostFilterFreq = 11,
     ePostFilterQ    = 12,
-    ePostFilterGain = 13,
+    // 13: retired (Post Filter Gain, no effect on the exposed filter types)
     eAsymmetry      = 14,
     eMix            = 15,
     eAutoGain       = 16,

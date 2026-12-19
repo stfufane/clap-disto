@@ -10,7 +10,7 @@
 
 namespace stfefane::gui {
 
-FilterPanel::FilterPanel(Disstortion& d, const std::string& name, clap_id on_off, clap_id freq, clap_id res, clap_id gain, clap_id type)
+FilterPanel::FilterPanel(Disstortion& d, const std::string& name, clap_id on_off, clap_id freq, clap_id res, clap_id type)
 : visage::Frame(name)
 , mTitle(name)
 , mFont(lcd::kFontSize, resources::fonts::PressStart2P_ttf)
@@ -18,8 +18,7 @@ FilterPanel::FilterPanel(Disstortion& d, const std::string& name, clap_id on_off
 , mType(d, type)
 , mCurve(d, type, freq, res)
 , mFreq(d, freq, "freq", "hz")
-, mRes(d, res, "res", "")
-, mGain(d, gain, "gain", "db") {
+, mRes(d, res, "res", "") {
     // Lower case, like the rest of the interface
     std::transform(mTitle.begin(), mTitle.end(), mTitle.begin(), [](unsigned char c) { return std::tolower(c); });
 
@@ -28,7 +27,6 @@ FilterPanel::FilterPanel(Disstortion& d, const std::string& name, clap_id on_off
     addChild(mCurve);
     addChild(mFreq);
     addChild(mRes);
-    addChild(mGain);
 
     mType.setPaletteOverride(kPaletteOverride);
 
@@ -45,7 +43,7 @@ FilterPanel::FilterPanel(Disstortion& d, const std::string& name, clap_id on_off
 void FilterPanel::draw(visage::Canvas& canvas) {
     // Dim the content of the screen when the filter is off. The knobs stay usable (to set the filter up
     // before switching it on).
-    const float inactive_amount = mInactiveFade.update(*this, {&mType, &mCurve, &mFreq, &mRes, &mGain});
+    const float inactive_amount = mInactiveFade.update(*this, {&mType, &mCurve, &mFreq, &mRes});
 
     constexpr float kBezel = 3.f;
     canvas.setColor(lcd::kBezel);
@@ -63,8 +61,8 @@ void FilterPanel::resized() {
     mType.setBounds(w - 87.f, 10.f, 75.f, 20.f);
     mCurve.setBounds(12.f, 38.f, w - 24.f, 96.f);
 
-    const float knob_w = (w - 24.f) / 3.f;
-    for (int i = 0; auto* knob : {&mFreq, &mRes, &mGain}) {
+    const float knob_w = (w - 24.f) / 2.f;
+    for (int i = 0; auto* knob : {&mFreq, &mRes}) {
         knob->setBounds(12.f + knob_w * static_cast<float>(i++), 142.f, knob_w, height() - 152.f);
     }
 }

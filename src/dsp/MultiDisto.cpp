@@ -40,13 +40,11 @@ void MultiDisto::setParameter(clap_id param_id, double value) {
     case ePreFilterType: mPreFilter.setType(SvfFilter::typeFromParamIndex(value)); break;
     case ePreFilterFreq: mPreFilter.setFreq(denormalized()); break;
     case ePreFilterQ: mPreFilter.setQ(denormalized()); break;
-    case ePreFilterGain: mPreFilter.setGainDb(denormalized()); break;
 
     case ePostFilterOn: mPostFilterAmount = value > .5 ? 1. : 0.; break;
     case ePostFilterType: mPostFilter.setType(SvfFilter::typeFromParamIndex(value)); break;
     case ePostFilterFreq: mPostFilter.setFreq(denormalized()); break;
     case ePostFilterQ: mPostFilter.setQ(denormalized()); break;
-    case ePostFilterGain: mPostFilter.setGainDb(denormalized()); break;
 
     default: break;
     }

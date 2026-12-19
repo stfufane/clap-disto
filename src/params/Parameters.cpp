@@ -21,14 +21,12 @@ Parameters::Parameters() {
     addParameter(ePreFilterFreq, "Pre Filter Freq",
                  std::make_unique<ParamValueType>(20., 20000., 10000., " Hz", MappingType::Logarithmic));
     addParameter(ePreFilterQ, "Pre Filter Q", std::make_unique<ParamValueType>(0.1, 35., 0.707, "", MappingType::Logarithmic));
-    addParameter(ePreFilterGain, "Pre Filter Gain", std::make_unique<ParamValueType>(-12., 12., 0., " dB"));
 
     addParameter(ePostFilterOn, "Post Filter On", std::make_unique<BooleanValueType>(true));
     addParameter(ePostFilterType, "Post Filter Type", std::make_unique<SteppedValueType>(dsp::SvfFilter::paramTypeNames(), 1.));
     addParameter(ePostFilterFreq, "Post Filter Freq",
                  std::make_unique<ParamValueType>(20., 20000., 80., " Hz", MappingType::Logarithmic));
     addParameter(ePostFilterQ, "Post Filter Q", std::make_unique<ParamValueType>(0.1, 35., 0.707, "", MappingType::Logarithmic));
-    addParameter(ePostFilterGain, "Post Filter Gain", std::make_unique<ParamValueType>(-12., 12., 0., " dB"));
 }
 
 void Parameters::addParameter(clap_id id, const std::string& name, std::unique_ptr<ParamValueType> value_type) {

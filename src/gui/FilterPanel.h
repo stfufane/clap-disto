@@ -18,7 +18,7 @@ class Disstortion;
 // A filter as a retro LCD screen: on/off switch, title and type on top, the response curve, then the knobs.
 class FilterPanel : public visage::Frame {
 public:
-    FilterPanel(Disstortion& d, const std::string& name, clap_id on_off, clap_id freq, clap_id res, clap_id gain, clap_id type);
+    FilterPanel(Disstortion& d, const std::string& name, clap_id on_off, clap_id freq, clap_id res, clap_id type);
 
     void draw(visage::Canvas& canvas) override;
     void resized() override;
@@ -35,7 +35,6 @@ private:
     FilterCurve mCurve;
     LcdKnob mFreq;
     LcdKnob mRes;
-    LcdKnob mGain;
 
     // Fades the screen content when the filter is off (the switch stays fully visible).
     InactiveFade mInactiveFade;
