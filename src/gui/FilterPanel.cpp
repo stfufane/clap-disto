@@ -8,7 +8,7 @@ namespace stfefane::gui {
 
 FilterPanel::FilterPanel(Disstortion& d, const std::string& name, clap_id on_off, clap_id freq, clap_id res, clap_id gain, clap_id type)
 : visage::Frame(name)
-, mOnOff(d, on_off)
+, mOnOff(d, on_off, resources::images::on_off_svg)
 , mFreq(d, freq)
 , mRes(d, res)
 , mGain(d, gain)

@@ -8,3 +8,4 @@ build
 .env
 
 /cmake/mac/sign_plugin.sh
+/.zed/

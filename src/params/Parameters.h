@@ -32,7 +32,8 @@ enum param_ids : clap_id {
     eAsymmetry      = 14,
     eMix            = 15,
     eAutoGain       = 16,
-    // Next free id: 17
+    eGainLink       = 17,
+    // Next free id: 18
 };
 
 class Parameters {

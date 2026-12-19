@@ -429,8 +429,18 @@ void Disstortion::requestParamsFlush() const {
     }
 }
 
+// In/out link: when the input gain is changed from the UI, the output gain moves by the opposite amount
+// (in dB), as its own gesture so the host records it. The output can still be changed alone, and host
+// automation of the input doesn't move the output.
+bool Disstortion::isGainLinkedTo(clap_id param_id) const {
+    return param_id == params::eInGain && getParameter(params::eGainLink)->getValue() > .5;
+}
+
 void Disstortion::beginParameterChange(clap_id param_id) {
     mEventsQueue.enqueue(UIEvent{UIEvent::GESTURE_BEGIN, param_id, 0.0});
+    if (isGainLinkedTo(param_id)) {
+        mEventsQueue.enqueue(UIEvent{UIEvent::GESTURE_BEGIN, params::eOutGain, 0.0});
+    }
     requestParamsFlush();
 }
 
@@ -439,15 +449,28 @@ void Disstortion::updateParameterChange(clap_id param_id, double value) {
     if (param == nullptr) {
         return;
     }
+    const double previous = param->getValue();
     param->setValue(value);
     // We're on the main thread: every UI element attached to this parameter can be updated right away.
     param->notifyAllListeners();
     mEventsQueue.enqueue(UIEvent{UIEvent::ADJUST_VALUE, param_id, param->getValue()});
     requestParamsFlush();
+
+    if (isGainLinkedTo(param_id)) {
+        const auto& in_type = param->getValueType();
+        const double delta_db = in_type.denormalizedValue(param->getValue()) - in_type.denormalizedValue(previous);
+        auto* out = getParameter(params::eOutGain);
+        const auto& out_type = out->getValueType();
+        // Stops at the end of the output range (setValue clamps): the two knobs are then out of step.
+        updateParameterChange(params::eOutGain, out_type.normalizedValue(out_type.denormalizedValue(out->getValue()) - delta_db));
+    }
 }
 
 void Disstortion::endParameterChange(clap_id param_id) {
     mEventsQueue.enqueue(UIEvent{UIEvent::GESTURE_END, param_id, 0.0});
+    if (isGainLinkedTo(param_id)) {
+        mEventsQueue.enqueue(UIEvent{UIEvent::GESTURE_END, params::eOutGain, 0.0});
+    }
     requestParamsFlush();
 }
 

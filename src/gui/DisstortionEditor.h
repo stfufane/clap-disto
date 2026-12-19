@@ -5,6 +5,7 @@
 #include "InactiveFade.h"
 #include "PresetsPanel.h"
 #include "RotaryKnob.h"
+#include "ToggleButton.h"
 
 #include <visage/app.h>
 
@@ -38,6 +39,7 @@ private:
     PresetsPanel mPresetsPanel;
 
     RotaryKnob mInputGain;
+    ToggleButton mGainLink; // Link icon: moving the input knob moves the output knob the opposite way
     RotaryKnob mOutputGain;
     RotaryKnob mDrive;
     RotaryKnob mAsymmetry;

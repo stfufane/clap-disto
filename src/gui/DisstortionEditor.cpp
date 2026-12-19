@@ -15,6 +15,7 @@ DisstortionEditor::DisstortionEditor(Disstortion& d)
 : mDisstortion(d)
 , mPresetsPanel(d)
 , mInputGain(d, params::eInGain)
+, mGainLink(d, params::eGainLink, resources::images::link_svg, 0xffedae49)
 , mOutputGain(d, params::eOutGain)
 , mDrive(d, params::eDrive)
 , mAsymmetry(d, params::eAsymmetry)
@@ -27,6 +28,7 @@ DisstortionEditor::DisstortionEditor(Disstortion& d)
 
     addChild(mPresetsPanel);
     addChild(mInputGain);
+    addChild(mGainLink);
     addChild(mOutputGain);
     addChild(mDrive);
     addChild(mAsymmetry);
@@ -121,6 +123,7 @@ void DisstortionEditor::resized() {
     mPresetsPanel.setBounds(80.f, 16.f, 440.f, 48.f);
 
     mInputGain.setBounds(40.f, 80.f, 78.f, 78.f);
+    mGainLink.setBounds(124.f, 109.f, 20.f, 20.f);
     mOutputGain.setBounds(472.f, 80.f, 78.f, 78.f);
     mDrive.setBounds(194.f, 80.f, 212.f, 212.f);
     mAsymmetry.setBounds(270.f, 440.f, 60.f, 60.f);

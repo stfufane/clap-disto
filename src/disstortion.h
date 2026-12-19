@@ -103,6 +103,7 @@ public:
     void beginParameterChange(clap_id param_id);
     void updateParameterChange(clap_id param_id, double value);
     void endParameterChange(clap_id param_id);
+    [[nodiscard]] bool isGainLinkedTo(clap_id param_id) const;
     /** @} */
 
     /**

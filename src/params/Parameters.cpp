@@ -13,6 +13,8 @@ Parameters::Parameters() {
     addParameter(eInGain, "Input Gain", std::make_unique<ParamValueType>(-12., 24., 0., " dB"));
     addParameter(eOutGain, "Output Gain", std::make_unique<ParamValueType>(-24., 6., 0., " dB"));
     addParameter(eAutoGain, "Auto Gain", std::make_unique<BooleanValueType>(true));
+    // UI only (see Disstortion::updateParameterChange), the DSP ignores it.
+    addParameter(eGainLink, "In/Out Link", std::make_unique<BooleanValueType>(false));
 
     addParameter(ePreFilterOn, "Pre Filter On", std::make_unique<BooleanValueType>(true));
     addParameter(ePreFilterType, "Pre Filter Type", std::make_unique<SteppedValueType>(dsp::SvfFilter::paramTypeNames(), 0.));

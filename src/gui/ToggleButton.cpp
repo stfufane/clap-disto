@@ -1,12 +1,14 @@
 #include "ToggleButton.h"
 
-#include "embedded/disto_images.h"
 #include "params/Parameter.h"
 
 namespace stfefane::gui {
 
-ToggleButton::ToggleButton(Disstortion& disstortion, clap_id param_id)
-    : IParamControl(disstortion, param_id) {
+ToggleButton::ToggleButton(Disstortion& disstortion, clap_id param_id, const visage::EmbeddedFile& icon,
+                           unsigned int on_color)
+    : IParamControl(disstortion, param_id)
+    , mIcon(icon)
+    , mOnColor(on_color) {
 }
 
 void ToggleButton::mouseDown(const visage::MouseEvent& e) {
@@ -25,8 +27,8 @@ void ToggleButton::mouseExit(const visage::MouseEvent& e) {
 }
 
 void ToggleButton::draw(visage::Canvas& canvas) {
-    canvas.setColor(mCurrentValue.load(std::memory_order_relaxed) > .5 ? 0xffffffff : 0xffa55555);
-    canvas.svg(resources::images::on_off_svg.data, resources::images::on_off_svg.size, 0.f, 0.f, width(), height());
+    canvas.setColor(mCurrentValue.load(std::memory_order_relaxed) > .5 ? mOnColor : 0xffa55555);
+    canvas.svg(mIcon.data, mIcon.size, 0.f, 0.f, width(), height());
 }
 
 } // namespace stfefane::gui
