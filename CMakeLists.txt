@@ -51,7 +51,12 @@ set(GUI_FILES
         src/gui/ToggleButton.h
         src/gui/IParamControl.cpp
         src/gui/IParamControl.h
+        src/gui/FilterCurve.cpp
+        src/gui/FilterCurve.h
         src/gui/FilterPanel.cpp
+        src/gui/LcdKnob.cpp
+        src/gui/LcdKnob.h
+        src/gui/LcdStyle.h
         src/gui/FilterPanel.h
         src/gui/DriveSelector.cpp
         src/gui/DriveSelector.h

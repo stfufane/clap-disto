@@ -4,6 +4,7 @@
 #include "dsp/Shapers.h"
 #include "embedded/disto_images.h"
 #include "embedded/disto_shaders.h"
+#include "gui/LcdStyle.h"
 #include "params/Parameters.h"
 #include "utils/Logger.h"
 
@@ -50,6 +51,13 @@ DisstortionEditor::DisstortionEditor(Disstortion& d)
     mPalette.setColor(visage::UiButton::UiButtonBackgroundHover, 0xdfedae49);
     mPalette.setColor(visage::UiButton::UiButtonText, 0xff003d5b);
     mPalette.setColor(visage::UiButton::UiButtonTextHover, 0xff00798c);
+
+    // Filter type buttons, on the LCD screens: lit when selected, dim otherwise.
+    const auto filter_palette = FilterPanel::kPaletteOverride;
+    mPalette.setColor(filter_palette, visage::ToggleButton::ToggleButtonOn, lcd::kInk);
+    mPalette.setColor(filter_palette, visage::ToggleButton::ToggleButtonOnHover, lcd::kInk);
+    mPalette.setColor(filter_palette, visage::ToggleButton::ToggleButtonOff, 0x60edae49);
+    mPalette.setColor(filter_palette, visage::ToggleButton::ToggleButtonOffHover, 0xc0edae49);
 
     mPalette.setColor(mPresetsPanelPalette, visage::ToggleButton::ToggleButtonOn, 0xff003d5b);
     mPalette.setColor(mPresetsPanelPalette, visage::ToggleButton::ToggleButtonOnHover, 0xff00798c);
@@ -130,8 +138,8 @@ void DisstortionEditor::resized() {
     mMix.setBounds(270.f, 545.f, 60.f, 60.f);
     mDriveSelector.setBounds(0.f, 345.7f, width(), 64.f);
 
-    mPreFilter.setBounds(2.8f, 409.6f, 214.9f, 228.5f);
-    mPostFilter.setBounds(383.2f, 409.6f, 214.9f, 228.5f);
+    mPreFilter.setBounds(6.f, 412.f, 214.f, 230.f);
+    mPostFilter.setBounds(380.f, 412.f, 214.f, 230.f);
 }
 
 int DisstortionEditor::pluginWidth() const {

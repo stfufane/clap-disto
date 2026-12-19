@@ -8,7 +8,7 @@ class Disstortion;
 
 namespace stfefane::gui {
 
-class RotaryKnob final : public IParamControl
+class RotaryKnob : public IParamControl
 {
 public:
     explicit RotaryKnob(Disstortion& disstortion, clap_id param_id);
